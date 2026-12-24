@@ -1,0 +1,2081 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pro Banner Studio — Free Drag, Layers & Per-Letter FX</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Abyssinica+SIL&family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@600;700;800;900&family=Noto+Sans+Ethiopic:wght@400;500;600;700;800;900&family=Noto+Serif+Ethiopic:wght@400;600;700;800;900&family=Oswald:wght@500;600;700&family=Playfair+Display:wght@600;700;800;900&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --accent: #eab308;
+      --accent-soft: rgba(234, 179, 8, 0.16);
+      --title-size: 26px;
+      --font-am: 'Noto Sans Ethiopic';
+      --font-en: 'Inter';
+      --letter-spacing: 0px;
+      --line-height: 1.32;
+      --stroke-width: 3px;
+      --grid-opacity: 1;
+      --card-radius: 16px;
+      --card-pad: 12px;
+      --card-bg-alpha: 0.06;
+      --avatar-size: 108px;
+      --poster-text-align: center;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans Ethiopic', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b0e14;
+      color: #f1f5f9;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .font-am-target { font-family: var(--font-am), 'Noto Sans Ethiopic', system-ui, sans-serif; }
+    .font-en-target { font-family: var(--font-en), 'Inter', system-ui, sans-serif; }
+
+    mark.hl-mark, span.styled-span {
+      border-radius: 5px;
+      display: inline;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    .title-box-active {
+      padding: 8px 14px;
+      border-radius: 12px;
+      display: inline-block;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Movable / Free-Relocate Layers */
+    .movable-layer {
+      position: relative;
+      transition: box-shadow 0.15s ease;
+    }
+    body.drag-mode-on .movable-layer {
+      cursor: grab !important;
+      touch-action: none;
+    }
+    body.drag-mode-on .movable-layer:active {
+      cursor: grabbing !important;
+    }
+    body.drag-mode-on [contenteditable="true"] {
+      pointer-events: none;
+    }
+    body.drag-mode-on .movable-layer [contenteditable="true"] {
+      pointer-events: none;
+    }
+    .movable-layer.is-selected {
+      outline: 2px dashed rgba(234, 179, 8, 0.9) !important;
+      outline-offset: 3px;
+      border-radius: 8px;
+    }
+
+    /* Custom Floating Text Layer */
+    .custom-text-layer {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 40;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 20px;
+      white-space: pre-wrap;
+      text-align: center;
+      transform: translate(-50%, -50%);
+      min-width: 80px;
+      max-width: 92%;
+      overflow-wrap: break-word;
+      word-break: break-word;
+      box-sizing: border-box;
+    }
+    .speaker-card {
+      border-radius: var(--card-radius) !important;
+      padding: var(--card-pad) !important;
+      min-width: 0;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+    #posterCapture [contenteditable="true"] {
+      overflow-wrap: break-word;
+      word-break: break-word;
+      max-width: 100%;
+    }
+    #posterBgImg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+    }
+
+    [contenteditable="true"] {
+      outline: none;
+      border-radius: 6px;
+      transition: box-shadow 0.15s ease, background-color 0.15s ease;
+      cursor: text;
+    }
+    [contenteditable="true"]:hover { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.3); }
+    [contenteditable="true"]:focus {
+      box-shadow: 0 0 0 2px var(--accent);
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    /* Unified Aspect Ratios */
+    .poster-frame {
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      transition: aspect-ratio 0.25s ease, max-width 0.25s ease;
+    }
+    .poster-frame.ratio-9-16 { aspect-ratio: 9 / 16; max-width: 370px; }
+    .poster-frame.ratio-4-5  { aspect-ratio: 4 / 5;  max-width: 410px; }
+    .poster-frame.ratio-3-4  { aspect-ratio: 3 / 4;  max-width: 400px; }
+    .poster-frame.ratio-2-3  { aspect-ratio: 2 / 3;  max-width: 390px; }
+    .poster-frame.ratio-1-1  { aspect-ratio: 1 / 1;  max-width: 430px; }
+    .poster-frame.ratio-4-3  { aspect-ratio: 4 / 3;  max-width: 500px; }
+    .poster-frame.ratio-16-9 { aspect-ratio: 16 / 9; max-width: 560px; }
+    .poster-frame.ratio-3-1  { aspect-ratio: 3 / 1;  max-width: 600px; }
+
+    .poster-frame.ratio-16-9 .poster-title-text { font-size: calc(var(--title-size) * 0.85); }
+    .poster-frame.ratio-16-9 .avatar-stage { width: 88px; height: 88px; }
+    .poster-frame.ratio-3-1 { padding: 12px 18px; }
+    .poster-frame.ratio-3-1 .poster-title-text { font-size: calc(var(--title-size) * 0.65); }
+    .poster-frame.ratio-3-1 .avatar-stage { width: 64px; height: 64px; }
+    .poster-frame.ratio-3-1 .speaker-card { padding: 6px; gap: 4px; flex-direction: row; justify-content: center; }
+    .poster-frame.ratio-3-1 .info-panel { padding: 6px 10px; }
+    .poster-frame.ratio-3-1 .hide-on-ultra-wide { display: none !important; }
+
+    .poster-title-text {
+      font-size: var(--title-size);
+      letter-spacing: var(--letter-spacing);
+      line-height: var(--line-height);
+    }
+    .title-overlap-stage {
+      position: relative;
+      display: inline-block;
+      width: 100%;
+    }
+    #titleEchoBack {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    #txtTitle {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Avatar Mask Stage */
+    .avatar-stage {
+      width: var(--avatar-size);
+      height: var(--avatar-size);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .avatar-backing {
+      position: absolute;
+      inset: 0;
+      border-style: solid;
+      border-width: var(--stroke-width);
+      background-color: #0b0e14;
+      overflow: hidden;
+      transition: border-radius 0.2s ease, clip-path 0.2s ease, border-width 0.15s ease, box-shadow 0.2s ease;
+    }
+    .shape-circle .avatar-backing { border-radius: 9999px; clip-path: none; }
+    .shape-squircle .avatar-backing { border-radius: 26%; clip-path: none; }
+    .shape-hexagon .avatar-backing { border-radius: 0; clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); }
+    .shape-arch .avatar-backing { border-radius: 9999px 9999px 16px 16px; clip-path: none; }
+    .shape-half-top .avatar-backing { border-radius: 9999px 9999px 0 0; clip-path: inset(0 0 28% 0 round 9999px 9999px 8px 8px); }
+    .shape-half-bottom .avatar-backing { border-radius: 0 0 9999px 9999px; clip-path: inset(22% 0 0 0 round 8px 8px 9999px 9999px); }
+
+    .popout-active .avatar-fg-img {
+      position: absolute;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      clip-path: inset(-30% 0 42% 0);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* 360° Dial */
+    .dial-wrap {
+      width: 52px; height: 52px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, #1e293b 0%, #0f172a 100%);
+      border: 2px solid #475569;
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+      flex-shrink: 0;
+    }
+    .dial-wrap:active { cursor: grabbing; border-color: var(--accent); }
+    .dial-needle {
+      position: absolute; left: 50%; top: 50%;
+      width: 21px; height: 2.5px;
+      background: var(--accent);
+      transform-origin: 0% 50%;
+      border-radius: 2px;
+    }
+    .dial-needle::after {
+      content: ''; position: absolute; right: -3px; top: -2.5px;
+      width: 7px; height: 7px; border-radius: 9999px;
+      background: #f8fafc; box-shadow: 0 0 6px var(--accent);
+    }
+    .dial-center {
+      position: absolute; left: 50%; top: 50%;
+      width: 6px; height: 6px; border-radius: 9999px;
+      background: #94a3b8; transform: translate(-50%, -50%);
+    }
+
+    /* Themes */
+    .theme-m3-dark {
+      background: radial-gradient(circle at 15% 22%, rgba(16,185,129,0.24) 0%, transparent 48%),
+                  radial-gradient(circle at 85% 28%, rgba(59,130,246,0.26) 0%, transparent 48%),
+                  linear-gradient(165deg, #0d1320 0%, #101726 50%, #090c14 100%);
+      color: #f8fafc;
+    }
+    .theme-m3-dark .m3-grid {
+      opacity: var(--grid-opacity);
+      background-image: linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .theme-m3-dark .speaker-card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); backdrop-filter: blur(8px); }
+    .theme-m3-dark .avatar-backing-left { border-color: #10b981; }
+    .theme-m3-dark .avatar-backing-right { border-color: #3b82f6; }
+    .theme-m3-dark .info-panel { background: rgba(15,23,42,0.78); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(10px); }
+    .theme-m3-dark .live-pill { background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.45); color: #fca5a5; }
+    .theme-m3-dark .vs-badge { background: linear-gradient(135deg, var(--accent), #f59e0b); color: #0b0e14; box-shadow: 0 0 22px var(--accent-soft); }
+    .theme-m3-dark .accent-text { color: var(--accent); }
+    .theme-m3-dark .muted-text { color: #94a3b8; }
+
+    .theme-split {
+      background: linear-gradient(108deg, #064e3b 0%, #064e3b 49.6%, #1e1b4b 50.4%, #1e1b4b 100%);
+      color: #ffffff;
+    }
+    .theme-split .m3-grid { opacity: var(--grid-opacity); background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.14) 0%, transparent 55%); }
+    .theme-split .speaker-card { background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.2); }
+    .theme-split .avatar-backing-left { border-color: #6ee7b7; }
+    .theme-split .avatar-backing-right { border-color: #a5b4fc; }
+    .theme-split .info-panel { background: rgba(0,0,0,0.55); border: 1.5px solid var(--accent); backdrop-filter: blur(8px); }
+    .theme-split .live-pill { background: var(--accent); border: 1px solid var(--accent); color: #0b0e14; }
+    .theme-split .vs-badge { background: #ffffff; color: #0f172a; border: 3px solid var(--accent); box-shadow: 0 8px 25px rgba(0,0,0,0.5); }
+    .theme-split .accent-text { color: var(--accent); }
+    .theme-split .muted-text { color: #e2e8f0; }
+
+    .theme-light {
+      background: radial-gradient(circle at 90% 10%, rgba(234,179,8,0.14) 0%, transparent 45%),
+                  radial-gradient(circle at 10% 85%, rgba(16,185,129,0.1) 0%, transparent 45%), #f8f9fa;
+      color: #111827;
+    }
+    .theme-light .m3-grid { opacity: var(--grid-opacity); background-image: radial-gradient(rgba(15,23,42,0.09) 1px, transparent 1px); background-size: 20px 20px; }
+    .theme-light .speaker-card { background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 10px 28px rgba(15,23,42,0.07); }
+    .theme-light .avatar-backing-left { border-color: #059669; }
+    .theme-light .avatar-backing-right { border-color: #2563eb; }
+    .theme-light .info-panel { background: #111827; border: 1px solid #1f2937; color: #f9fafb; }
+    .theme-light .info-panel .muted-text { color: #cbd5e1; }
+    .theme-light .live-pill { background: #fee2e2; border: 1px solid #fecaca; color: #b91c1c; }
+    .theme-light .vs-badge { background: #111827; color: var(--accent); border: 2px solid var(--accent); box-shadow: 0 6px 18px rgba(17,24,39,0.22); }
+    .theme-light .accent-text { color: #b45309; }
+    .theme-light .info-panel .accent-text { color: var(--accent); }
+    .theme-light .muted-text { color: #475569; }
+
+    .theme-tiktok {
+      background: radial-gradient(circle at 12% 18%, rgba(37,244,238,0.25) 0%, transparent 45%),
+                  radial-gradient(circle at 88% 82%, rgba(254,44,85,0.28) 0%, transparent 48%),
+                  linear-gradient(155deg, #09090b 0%, #14141d 55%, #09090b 100%);
+      color: #ffffff;
+    }
+    .theme-tiktok .m3-grid {
+      opacity: var(--grid-opacity);
+      background-image: linear-gradient(rgba(37,244,238,0.05) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(254,44,85,0.05) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .theme-tiktok .speaker-card { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(12px); }
+    .theme-tiktok .avatar-backing-left { border-color: #25f4ee; }
+    .theme-tiktok .avatar-backing-right { border-color: #fe2c55; }
+    .theme-tiktok .info-panel { background: rgba(20,20,29,0.82); border: 1px solid rgba(37,244,238,0.35); box-shadow: 0 0 24px rgba(254,44,85,0.18); }
+    .theme-tiktok .live-pill { background: #fe2c55; border: 1px solid #ff5c7c; color: #ffffff; }
+    .theme-tiktok .vs-badge { background: linear-gradient(135deg, #25f4ee 0%, #fe2c55 100%); color: #09090b; box-shadow: 0 0 24px rgba(37,244,238,0.35); }
+    .theme-tiktok .accent-text { color: #25f4ee; }
+    .theme-tiktok .muted-text { color: #cbd5e1; }
+
+    @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.25); opacity: 0.7; } }
+    .live-dot { animation: pulseDot 1.6s infinite ease-in-out; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="w-full border-b border-slate-800 bg-slate-950/95 backdrop-blur px-3 sm:px-4 py-2.5 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-amber-400 text-slate-950 font-black flex items-center justify-center text-xs shrink-0">PS</div>
+        <div class="truncate">
+          <h1 class="text-sm font-bold text-white leading-tight truncate">Pro ባነር ስቱዲዮ (Full Layer Editor)</h1>
+          <p class="text-[10px] text-slate-400 truncate">ነጻ ማንቀሳቀሻ፣ መደራረብ፣ ሪሳይዝ፣ ቃል/ፊደል ሻዶ እና ቀለም</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap">
+        <span id="saveStatus" class="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          ✓ ዝግጁ
+        </span>
+        <button id="btnUndo" disabled title="Undo (Ctrl+Z)" class="px-2 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
+          ↩ Undo
+        </button>
+        <button id="btnRedo" disabled title="Redo (Ctrl+Y)" class="px-2 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
+          ↪ Redo
+        </button>
+        <select id="moveModeSelect" title="የማንቀሳቀሻ ሁነታ" class="px-2 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-amber-300 border border-slate-700 focus:outline-none focus:border-amber-400">
+          <option value="edit">✏️ ጽሑፍ አርም (Edit)</option>
+          <option value="single">✋ ነጠላ አንቀሳቅስ (Single)</option>
+          <option value="group">🔗 ሁሉም አብሮ (Group)</option>
+          <option value="lock">🔒 ቆልፍ (Lock All)</option>
+        </select>
+        <button id="btnAddText" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+          + አዲስ ጽሑፍ
+        </button>
+        <button id="btnExportProj" title="ፕሮጀክት ሴቭ (JSON)" class="px-2 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          💾
+        </button>
+        <button id="btnImportProj" title="ፕሮጀክት ክፈት (JSON)" class="px-2 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          📂
+        </button>
+        <input id="inputImportProj" type="file" accept=".json" class="hidden" />
+        <button id="btnReset" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          ዳግም
+        </button>
+        <button id="btnDownload" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center gap-1 transition shadow-lg shadow-amber-500/20">
+          PNG አውርድ
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT: Preview Stage -->
+    <section class="lg:col-span-6 xl:col-span-7 flex flex-col items-center justify-center lg:sticky lg:top-16">
+
+      <!-- Unified Aspect Ratio Selector -->
+      <div class="mb-3 w-full max-w-xl flex flex-col items-center gap-1.5">
+        <div class="flex items-center gap-2 justify-center flex-wrap">
+          <label for="ratioSelect" class="text-[11px] font-bold text-slate-300">ሬሾ (Ratio)፦</label>
+          <select id="ratioSelect" class="rounded-lg bg-slate-900 border border-slate-700 text-amber-300 text-xs font-bold px-2.5 py-1 focus:outline-none focus:border-amber-400">
+            <option value="ratio-9-16">9:16 — TikTok / Reels</option>
+            <option value="ratio-4-5">4:5 — IG / FB Portrait</option>
+            <option value="ratio-3-4">3:4 — Vertical Card</option>
+            <option value="ratio-2-3">2:3 — Flyer / Pinterest</option>
+            <option value="ratio-1-1">1:1 — Square Post</option>
+            <option value="ratio-4-3">4:3 — Classic Banner</option>
+            <option value="ratio-16-9">16:9 — YouTube / Cover</option>
+            <option value="ratio-3-1">3:1 — Header Banner</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-1 flex-wrap justify-center">
+          <button data-ratio="ratio-9-16" class="ratio-btn px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-950">9:16</button>
+          <button data-ratio="ratio-4-5"  class="ratio-btn px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">4:5</button>
+          <button data-ratio="ratio-3-4"  class="ratio-btn px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">3:4</button>
+          <button data-ratio="ratio-1-1"  class="ratio-btn px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">1:1</button>
+          <button data-ratio="ratio-4-3"  class="ratio-btn px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">4:3</button>
+          <button data-ratio="ratio-16-9" class="ratio-btn px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">16:9</button>
+          <button data-ratio="ratio-2-3"  class="ratio-btn px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">2:3</button>
+          <button data-ratio="ratio-3-1"  class="ratio-btn px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">3:1</button>
+        </div>
+      </div>
+
+      <!-- Poster Canvas -->
+      <div id="posterCapture" class="poster-frame ratio-9-16 theme-m3-dark flex flex-col justify-between p-5 select-text">
+        <img id="posterBgImg" alt="" /><div class="m3-grid absolute inset-0 pointer-events-none"></div>
+        <div id="blendOverlay" class="absolute inset-0 pointer-events-none" style="background: transparent; mix-blend-mode: overlay;"></div>
+
+        <svg class="absolute -top-6 -right-6 w-32 h-32 opacity-20 pointer-events-none" viewBox="0 0 100 100" fill="none">
+          <circle cx="50" cy="50" r="46" stroke="currentColor" stroke-width="1.2" stroke-dasharray="6 6"/>
+          <circle cx="50" cy="50" r="30" stroke="currentColor" stroke-width="0.8"/>
+        </svg>
+
+        <!-- TOP: Header -->
+        <div class="relative z-10 flex flex-col items-center text-center gap-2">
+          <div data-layer-name="ላይቭ ባጅ" class="movable-layer live-pill inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold tracking-wider uppercase shadow-sm font-en-target hide-on-ultra-wide">
+            <span id="liveDot" class="live-dot w-2 h-2 rounded-full bg-current inline-block"></span>
+            <span id="txtTopBadge" contenteditable="true" spellcheck="false">TIKTOK LIVE • CO-HOST</span>
+          </div>
+
+          <p id="txtSubtitle" data-layer-name="ንዑስ ርዕስ" contenteditable="true" spellcheck="false" class="movable-layer text-[11px] font-semibold tracking-wide accent-text uppercase font-am-target hide-on-ultra-wide">
+            ታላቅ የውይይት መድረክ
+          </p>
+
+          <div data-layer-name="ዋና ርዕስ" class="movable-layer w-full px-1">
+            <div class="title-overlap-stage">
+              <div id="titleEchoBack" aria-hidden="true" class="poster-title-text font-extrabold tracking-tight font-am-target hidden">እውነተኛ አምላክ አላህ ወይስ ስላሴ?</div>
+              <h2 id="txtTitle" contenteditable="true" spellcheck="false" class="poster-title-text font-extrabold tracking-tight font-am-target text-fx-target">
+                እውነተኛ አምላክ አላህ ወይስ ስላሴ?
+              </h2>
+            </div>
+          </div>
+
+          <div class="w-14 h-1 rounded-full opacity-80 hide-on-ultra-wide" style="background-color: var(--accent);"></div>
+        </div>
+
+        <!-- MIDDLE: Speakers -->
+        <div class="relative z-10 my-auto py-2">
+          <div id="speakersGrid" class="grid grid-cols-2 gap-3 items-stretch relative">
+
+            <!-- Speaker 1 -->
+            <div id="cardLeft" data-layer-name="Salah ካርድ" class="movable-layer speaker-card rounded-2xl p-3 flex flex-col items-center text-center gap-2 overflow-visible">
+              <div id="stageLeft" data-layer-name="Salah ምስል" class="movable-layer avatar-stage shape-circle cursor-pointer" onclick="handleAvatarClick(event, 'uploadLeft')" title="ምስል ለመቀየር ይንኩ">
+                <div id="avatarLeft" class="avatar-backing avatar-backing-left">
+                  <img id="imgLeft" src="assets/salah.jpg" alt="Salah Zain" class="w-full h-full object-cover" style="transform: translate(0%, 0%) scale(1.16);" />
+                  <div class="avatar-vignette pointer-events-none absolute inset-0 hidden"></div>
+                </div>
+                <img id="imgLeftFg" src="assets/salah.jpg" alt="" class="avatar-fg-img hidden" style="transform: translate(0%, 0%) scale(1.16);" />
+              </div>
+              <div class="w-full relative z-10">
+                <div id="txtName1" data-layer-name="Salah ስም" contenteditable="true" spellcheck="false" class="movable-layer text-sm sm:text-[15px] font-extrabold leading-snug font-en-target text-fx-name">
+                  Salah Zain
+                </div>
+                <div id="txtRole1" data-layer-name="Salah መለያ" contenteditable="true" spellcheck="false" class="movable-layer text-[11px] font-semibold muted-text mt-0.5 font-am-target">
+                  (ሙስሊም)
+                </div>
+              </div>
+            </div>
+
+            <!-- VS Badge -->
+            <div id="vsBadgeWrap" data-layer-name="VS ምልክት" class="movable-layer absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
+              <div class="vs-badge w-10 h-10 rounded-full flex items-center justify-center font-black text-sm tracking-tight font-en-target">
+                VS
+              </div>
+            </div>
+
+            <!-- Speaker 2 -->
+            <div id="cardRight" data-layer-name="Ephrem ካርድ" class="movable-layer speaker-card rounded-2xl p-3 flex flex-col items-center text-center gap-2 overflow-visible">
+              <div id="stageRight" data-layer-name="Ephrem ምስል" class="movable-layer avatar-stage shape-circle cursor-pointer" onclick="handleAvatarClick(event, 'uploadRight')" title="ምስል ለመቀየር ይንኩ">
+                <div id="avatarRight" class="avatar-backing avatar-backing-right">
+                  <img id="imgRight" src="assets/ephrem.jpg" alt="Ephrem Balegize" class="w-full h-full object-cover object-top" style="transform: translate(0%, 0%) scale(1.18);" />
+                  <div class="avatar-vignette pointer-events-none absolute inset-0 hidden"></div>
+                </div>
+                <img id="imgRightFg" src="assets/ephrem.jpg" alt="" class="avatar-fg-img hidden" style="transform: translate(0%, 0%) scale(1.18);" />
+              </div>
+              <div class="w-full relative z-10">
+                <div id="txtName2" data-layer-name="Ephrem ስም" contenteditable="true" spellcheck="false" class="movable-layer text-sm sm:text-[15px] font-extrabold leading-snug font-en-target text-fx-name">
+                  Ephrem Balegize
+                </div>
+                <div id="txtRole2" data-layer-name="Ephrem መለያ" contenteditable="true" spellcheck="false" class="movable-layer text-[11px] font-semibold muted-text mt-0.5 font-en-target">
+                  (Protestant)
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- BOTTOM: Date & Time -->
+        <div class="relative z-10 flex flex-col gap-2">
+          <div id="infoPanel" data-layer-name="ቀን & ሰዓት ቦክስ" class="movable-layer info-panel rounded-2xl px-3.5 py-2.5 grid grid-cols-2 gap-2.5">
+            <div class="flex items-center gap-2">
+              <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center shrink-0" style="background-color: var(--accent-soft); color: var(--accent);">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-[9px] sm:text-[10px] muted-text leading-none mb-0.5 font-am-target">ቀን (ፈረንጆች)</div>
+                <div id="txtDate" contenteditable="true" spellcheck="false" class="text-xs sm:text-[13px] font-bold leading-tight font-en-target">December 30</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center shrink-0" style="background-color: var(--accent-soft); color: var(--accent);">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-[9px] sm:text-[10px] muted-text leading-none mb-0.5 font-am-target">ሰዓት</div>
+                <div id="txtTime" contenteditable="true" spellcheck="false" class="text-[11px] sm:text-xs font-bold leading-tight whitespace-nowrap font-am-target">
+                  ማታ 3:00 <span class="opacity-80 font-semibold font-en-target">(9:00 PM)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between px-2 text-[11px] font-semibold hide-on-ultra-wide">
+            <span class="flex items-center gap-1.5 muted-text font-en-target">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-5.2 1.74 2.89 2.89 0 012.31-4.64 2.93 2.93 0 01.88.13V9.4a6.84 6.84 0 00-1-.05A6.33 6.33 0 005 20.1a6.34 6.34 0 0010.86-4.43v-7a8.16 8.16 0 004.77 1.52v-3.4a4.85 4.85 0 01-1-.1z"/>
+              </svg>
+              <span id="txtPlatform" contenteditable="true" spellcheck="false">TikTok Live • Co-Host</span>
+            </span>
+            <span id="txtCta" data-layer-name="ጥሪ ጽሑፍ" contenteditable="true" spellcheck="false" class="movable-layer accent-text font-bold font-am-target">እንዳያመልጥዎ!</span>
+          </div>
+        </div>
+      </div>
+
+      <p class="mt-2 text-[11px] text-slate-400 text-center">
+        💡 <b>✋ አንቀሳቅስ (Drag)</b> ስታበሩ ማንኛውንም ጽሑፍ፣ ቦክስ ወይም ምስል ወደ ፈለጋችሁት ቦታ መጎተትና መደራረብ ትችላላችሁ።
+      </p>
+    </section>
+
+    <!-- RIGHT: 5-Tab Full Studio Panel -->
+    <aside class="lg:col-span-6 xl:col-span-5 bg-slate-900/95 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+
+      <!-- Active Selected Layer Banner -->
+      <div class="px-3.5 py-2 bg-slate-950 border-b border-slate-800 flex items-center justify-between text-[11px]">
+        <span class="text-slate-400">የተመረጠ ሌየር፦ <strong id="selectedLayerLabel" class="text-amber-400">ዋና ርዕስ</strong></span>
+        <div class="flex items-center gap-1">
+          <button id="btnZDown" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold" title="ወደ ኋላ">▼ ኋላ</button>
+          <button id="btnZUp" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold" title="ወደ ፊት">▲ ፊት</button>
+          <button id="btnDeleteLayer" class="px-2 py-0.5 rounded bg-rose-900/60 hover:bg-rose-800 text-rose-200 font-bold hidden" title="አዲስ ጽሑፍ ሰርዝ">ሰርዝ</button>
+        </div>
+      </div>
+
+      <!-- 5 Studio Tabs -->
+      <div class="grid grid-cols-5 border-b border-slate-800 bg-slate-950/70">
+        <button data-tab="tab-design" class="studio-tab py-2.5 px-1 text-[10px] font-bold text-amber-400 border-b-2 border-amber-400 bg-slate-900/80 transition">🎨 ዲዛይን</button>
+        <button data-tab="tab-letter" class="studio-tab py-2.5 px-1 text-[10px] font-bold text-slate-400 border-b-2 border-transparent hover:text-slate-200 transition">Aa ቃል/ፊደል</button>
+        <button data-tab="tab-move"   class="studio-tab py-2.5 px-1 text-[10px] font-bold text-slate-400 border-b-2 border-transparent hover:text-slate-200 transition">📐 ቦታ/ሳይዝ</button>
+        <button data-tab="tab-mask"   class="studio-tab py-2.5 px-1 text-[10px] font-bold text-slate-400 border-b-2 border-transparent hover:text-slate-200 transition">⭕ ማስክ</button>
+        <button data-tab="tab-shadow" class="studio-tab py-2.5 px-1 text-[10px] font-bold text-slate-400 border-b-2 border-transparent hover:text-slate-200 transition">☀️ 360°</button>
+      </div>
+
+      <div class="p-4 space-y-4">
+
+        <!-- TAB 1: DESIGN -->
+        <div id="tab-design" class="tab-panel space-y-3.5">
+          <div class="grid grid-cols-2 gap-2">
+            <button data-theme="theme-m3-dark" class="theme-btn text-left p-2.5 rounded-xl border-2 border-amber-400 bg-slate-800/80">
+              <div class="h-2 w-full rounded-full mb-1" style="background: linear-gradient(90deg, #10b981, #3b82f6);"></div>
+              <div class="text-xs font-bold text-white">1. Material Dark</div>
+            </button>
+            <button data-theme="theme-split" class="theme-btn text-left p-2.5 rounded-xl border-2 border-slate-700 bg-slate-800/60">
+              <div class="h-2 w-full rounded-full mb-1" style="background: linear-gradient(90deg, #064e3b 50%, #1e1b4b 50%);"></div>
+              <div class="text-xs font-bold text-white">2. Split Clash</div>
+            </button>
+            <button data-theme="theme-light" class="theme-btn text-left p-2.5 rounded-xl border-2 border-slate-700 bg-slate-800/60">
+              <div class="h-2 w-full rounded-full mb-1 bg-slate-100 border border-slate-300"></div>
+              <div class="text-xs font-bold text-white">3. Light Studio</div>
+            </button>
+            <button data-theme="theme-tiktok" class="theme-btn text-left p-2.5 rounded-xl border-2 border-slate-700 bg-slate-800/60">
+              <div class="h-2 w-full rounded-full mb-1" style="background: linear-gradient(90deg, #25f4ee, #fe2c55);"></div>
+              <div class="text-xs font-bold text-white">4. TikTok Glass</div>
+            </button>
+          </div>
+
+          <div>
+            <h3 class="text-[11px] font-bold uppercase text-slate-300 mb-1.5">ዋና ቀለም (Accent)</h3>
+            <div class="flex items-center gap-2.5">
+              <button data-color="#eab308" data-soft="rgba(234,179,8,0.18)" class="color-btn w-7 h-7 rounded-full bg-yellow-500 ring-2 ring-white ring-offset-2 ring-offset-slate-900"></button>
+              <button data-color="#10b981" data-soft="rgba(16,185,129,0.18)" class="color-btn w-7 h-7 rounded-full bg-emerald-500"></button>
+              <button data-color="#38bdf8" data-soft="rgba(56,189,248,0.18)" class="color-btn w-7 h-7 rounded-full bg-sky-400"></button>
+              <button data-color="#f43f5e" data-soft="rgba(244,63,94,0.18)" class="color-btn w-7 h-7 rounded-full bg-rose-500"></button>
+              <button data-color="#a78bfa" data-soft="rgba(167,139,250,0.18)" class="color-btn w-7 h-7 rounded-full bg-violet-400"></button>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-800 pt-3 space-y-2.5">
+            <h3 class="text-[11px] font-bold uppercase text-slate-300">ተጨማሪ ዳራ (Background Presets)</h3>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button data-bg="default" class="bg-preset-btn h-7 rounded-lg text-[9px] font-bold text-white border border-amber-400 bg-slate-800">Theme</button>
+              <button data-bg="linear-gradient(160deg,#0f172a,#1e3a5f,#020617)" class="bg-preset-btn h-7 rounded-lg border border-slate-600" style="background:linear-gradient(160deg,#0f172a,#1e3a5f,#020617)" title="Deep Navy"></button>
+              <button data-bg="linear-gradient(160deg,#022c22,#065f46,#0f172a)" class="bg-preset-btn h-7 rounded-lg border border-slate-600" style="background:linear-gradient(160deg,#022c22,#065f46,#0f172a)" title="Emerald Royal"></button>
+              <button data-bg="linear-gradient(160deg,#450a0a,#7f1d1d,#09090b)" class="bg-preset-btn h-7 rounded-lg border border-slate-600" style="background:linear-gradient(160deg,#450a0a,#7f1d1d,#09090b)" title="Deep Crimson"></button>
+              <button data-bg="linear-gradient(160deg,#3b0764,#1e1b4b,#09090b)" class="bg-preset-btn h-7 rounded-lg border border-slate-600" style="background:linear-gradient(160deg,#3b0764,#1e1b4b,#09090b)" title="Cyber Violet"></button>
+              <button data-bg="linear-gradient(160deg,#431407,#9a3412,#1c1917)" class="bg-preset-btn h-7 rounded-lg border border-slate-600" style="background:linear-gradient(160deg,#431407,#9a3412,#1c1917)" title="Sunset Fire"></button>
+              <button data-bg="linear-gradient(160deg,#083344,#0e7490,#0f172a)" class="bg-preset-btn h-7 rounded-lg border border-slate-600" style="background:linear-gradient(160deg,#083344,#0e7490,#0f172a)" title="Ocean Teal"></button>
+              <button data-bg="linear-gradient(160deg,#27272a,#09090b,#000000)" class="bg-preset-btn h-7 rounded-lg border border-slate-600" style="background:linear-gradient(160deg,#27272a,#09090b,#000000)" title="Carbon Black"></button>
+            </div>
+            <!-- Custom 2-color gradient & Bg Image Upload -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <input id="pickBg1" type="color" value="#0f172a" class="w-6 h-6 rounded border border-slate-600 bg-transparent cursor-pointer" title="ቀለም 1" />
+              <input id="pickBg2" type="color" value="#1e293b" class="w-6 h-6 rounded border border-slate-600 bg-transparent cursor-pointer" title="ቀለም 2" />
+              <button id="btnApplyCustomBg" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200">Custom ቀለም</button>
+              <button id="btnUploadBgImg" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200">🖼️ Bg ምስል</button>
+              <button id="btnClearBgImg" class="px-1.5 py-1 rounded bg-rose-900/50 text-rose-200 text-[10px] font-bold hidden">✕</button>
+              <input id="inputBgImg" type="file" accept="image/*" class="hidden" />
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button data-blend="transparent" class="blend-btn px-2 py-1 rounded text-[10px] font-bold bg-amber-400 text-slate-950">Normal</button>
+              <button data-blend="linear-gradient(135deg, rgba(234,179,8,0.28), transparent)" class="blend-btn px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">Warm</button>
+              <button data-blend="linear-gradient(135deg, rgba(16,185,129,0.28), rgba(59,130,246,0.28))" class="blend-btn px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">Dual</button>
+              <button data-blend="radial-gradient(circle, transparent 40%, rgba(0,0,0,0.65) 100%)" class="blend-btn px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">Vignette</button>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px]"><span class="text-slate-300">Grid Opacity</span><span id="gridOpacityLabel" class="font-mono text-amber-400">100%</span></div>
+              <input id="gridOpacitySlider" type="range" min="0" max="100" value="100" class="w-full accent-amber-400 cursor-pointer" />
+            </div>
+          </div>
+
+          <div class="space-y-1.5 border-t border-slate-800 pt-3">
+            <label class="flex items-center justify-between text-xs text-slate-200 cursor-pointer"><span>የ VS ምልክት አሳይ</span><input id="chkVs" type="checkbox" checked class="w-4 h-4 accent-amber-400" /></label>
+            <label class="flex items-center justify-between text-xs text-slate-200 cursor-pointer"><span>የላይቭ ነጥብ (Live Dot)</span><input id="chkLiveDot" type="checkbox" checked class="w-4 h-4 accent-amber-400" /></label>
+            <label class="flex items-center justify-between text-xs text-slate-200 cursor-pointer"><span>ንዑስ ርዕስ አሳይ</span><input id="chkSubtitle" type="checkbox" checked class="w-4 h-4 accent-amber-400" /></label>
+          </div>
+        </div>
+
+        <!-- TAB 2: PER-LETTER / PER-WORD / FONT / BOLD / COLOR / BOX -->
+        <div id="tab-letter" class="tab-panel hidden space-y-3">
+          <div class="bg-amber-400/10 border border-amber-400/30 rounded-xl p-2 text-[10px] text-amber-200">
+            ✨ <b>አንድ ፊደል ወይም ቃል</b> መርጠው (highlight አድርገው) ከታች ያሉትን ቦልድ፣ ፎንት፣ ቀለም፣ ቦክስ ወይም <b>የራሱ ሻዶ</b> በቀጥታ ይቀቡት!
+          </div>
+
+          <!-- Bold / Italic / Underline -->
+          <div class="flex items-center gap-2">
+            <button id="btnSelBold" class="sel-tool flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-white">B ቦልድ</button>
+            <button id="btnSelItalic" class="sel-tool flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs italic font-semibold text-white">I ኢታሊክ</button>
+            <button id="btnSelUnderline" class="sel-tool flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs underline font-semibold text-white">U ሰርዝ</button>
+          </div>
+          <!-- Text Alignment inside Box -->
+          <div class="grid grid-cols-4 gap-1.5">
+            <button data-align="left"    class="align-btn py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200">⟸ ግራ</button>
+            <button data-align="center"  class="align-btn py-1.5 rounded-lg bg-amber-400 border border-amber-400 text-[10px] font-bold text-slate-950">≡ መሃል</button>
+            <button data-align="right"   class="align-btn py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200">ቀኝ ⟹</button>
+            <button data-align="justify" class="align-btn py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200">☰ Justify</button>
+          </div>
+
+          <!-- Independent Font Picker for Selected Element OR Highlighted Letters -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="selFontFamily" class="block text-[10px] font-bold text-slate-300 mb-1">ፎንት (ለተመረጠው)</label>
+              <select id="selFontFamily" class="w-full rounded-lg bg-slate-800 border border-slate-700 text-slate-100 text-[11px] px-2 py-1.5">
+                <option value="'Noto Sans Ethiopic'">Noto Sans Ethiopic</option>
+                <option value="'Noto Serif Ethiopic'">Noto Serif Ethiopic</option>
+                <option value="'Abyssinica SIL'">Abyssinica SIL</option>
+                <option value="'Inter'">Inter (EN)</option>
+                <option value="'Montserrat'">Montserrat (Bold)</option>
+                <option value="'Oswald'">Oswald (Condensed)</option>
+                <option value="'Playfair Display'">Playfair (Serif)</option>
+                <option value="'Poppins'">Poppins (Rounded)</option>
+              </select>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1"><span class="font-bold text-slate-300">መጠን (Size)</span><span id="selSizeLabel" class="font-mono text-amber-400">26px</span></div>
+              <div class="flex items-center gap-1">
+                <input id="selSizeSlider" type="range" min="10" max="64" value="26" class="flex-1 accent-amber-400 cursor-pointer" />
+                <button id="btnApplySelSize" class="px-1.5 py-1 rounded bg-amber-400 text-slate-950 text-[10px] font-bold">ተግብር</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Custom Text Color & Box Highlight Color -->
+          <div class="grid grid-cols-2 gap-2.5 border-t border-slate-800 pt-2.5">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-300 mb-1">የፊደል ቀለም (Text Color)</label>
+              <div class="flex items-center gap-1.5">
+                <input id="pickTextColor" type="color" value="#eab308" class="w-8 h-7 rounded cursor-pointer bg-transparent border border-slate-600" />
+                <button id="btnApplyTextColor" class="flex-1 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-bold">ቀለም ቀባ</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-300 mb-1">የቦክስ ቀለም (Highlight)</label>
+              <div class="flex items-center gap-1.5">
+                <input id="pickBoxColor" type="color" value="#10b981" class="w-8 h-7 rounded cursor-pointer bg-transparent border border-slate-600" />
+                <button id="btnApplyBoxColor" class="flex-1 py-1.5 rounded-lg bg-emerald-400 text-slate-950 text-[10px] font-bold">ቦክስ ቀባ</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Per-Letter / Per-Word Shadow -->
+          <div class="border-t border-slate-800 pt-2.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold text-slate-300">የአንድ ፊደል/ቃል የራሱ ሻዶ (Per-Letter Shadow)</span>
+              <input id="pickLetterShadow" type="color" value="#000000" class="w-6 h-5 rounded cursor-pointer bg-transparent border border-slate-600" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnLetterShadowLeft"  class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-white">◀ ሻዶ በግራ</button>
+              <button id="btnLetterShadowRight" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-white">▶ ሻዶ በቀኝ</button>
+              <button id="btnLetterShadowFront" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-white">● Glow / ከፊት</button>
+              <button id="btnClearSelFx"        class="py-1.5 rounded-lg bg-rose-900/50 hover:bg-rose-800/70 border border-rose-700/50 text-[10px] font-bold text-rose-200">ኢፌክት አጽዳ</button>
+            </div>
+          </div>
+
+          <!-- Title Overlap / Intersect Dual-Layer System -->
+          <div class="border-t border-slate-800 pt-2.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-1.5 text-[11px] font-bold text-amber-300 cursor-pointer">
+                <input id="chkTitleOverlap" type="checkbox" class="w-3.5 h-3.5 accent-amber-400 rounded" />
+                <span>ርዕስ መደራረብ (Overlap / Intersect)</span>
+              </label>
+              <button id="btnSwapOverlap" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200">⇅ ፊት/ኋላ ቀይር</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <div class="flex justify-between text-[9px]"><span>X</span><span id="ovXLabel" class="font-mono text-amber-400">6px</span></div>
+                <input id="ovXSlider" type="range" min="-24" max="24" value="6" class="w-full accent-amber-400 cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[9px]"><span>Y</span><span id="ovYLabel" class="font-mono text-amber-400">6px</span></div>
+                <input id="ovYSlider" type="range" min="-24" max="24" value="6" class="w-full accent-amber-400 cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[9px]"><span>ግልጽነት</span><span id="ovOpLabel" class="font-mono text-amber-400">55%</span></div>
+                <input id="ovOpSlider" type="range" min="10" max="100" value="55" class="w-full accent-amber-400 cursor-pointer" />
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <input id="pickOverlapColor" type="color" value="#eab308" class="w-6 h-6 rounded cursor-pointer bg-transparent border border-slate-600" title="የኋላ ርዕስ ቀለም" />
+              <button data-ovmode="solid"   class="ovmode-btn px-2 py-1 rounded text-[10px] font-bold bg-amber-400 text-slate-950">Solid ሻዶ</button>
+              <button data-ovmode="outline" class="ovmode-btn px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">Outline መስመር</button>
+              <button data-ovmode="glow"    class="ovmode-btn px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">Glow ኒዮን</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: RELOCATE / POSITION / RESIZE BOXES -->
+        <div id="tab-move" class="tab-panel hidden space-y-3.5">
+          <div class="bg-slate-800/60 border border-slate-700 rounded-xl p-2.5 text-[11px] text-slate-200">
+            በፖስተሩ ላይ ያለውን ቦክስ ወይም ጽሑፍ ይንኩ፣ ከዚያ <b>ቦታውን (X/Y)</b>፣ <b>መጠኑን (Scale)</b> ወይም <b>ወደ ፊት/ኋላ (Overlap)</b> ያስተካክሉ።
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <div class="flex justify-between text-[11px]"><span>ቦታ X (ግራ / ቀኝ)</span><span id="layerXLabel" class="font-mono text-amber-400">0px</span></div>
+              <input id="layerXSlider" type="range" min="-200" max="200" value="0" class="w-full accent-amber-400 cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px]"><span>ቦታ Y (ከፍ / ዝቅ)</span><span id="layerYLabel" class="font-mono text-amber-400">0px</span></div>
+              <input id="layerYSlider" type="range" min="-280" max="280" value="0" class="w-full accent-amber-400 cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px]"><span>የቦክስ / ጽሑፍ መጠን (Resize Scale)</span><span id="layerScaleLabel" class="font-mono text-amber-400">100%</span></div>
+              <input id="layerScaleSlider" type="range" min="50" max="180" value="100" class="w-full accent-amber-400 cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px]"><span>የተመረጠው ቦክስ ስፋት (Box Padding)</span><span id="layerPadLabel" class="font-mono text-amber-400">0px</span></div>
+              <input id="layerPadSlider" type="range" min="0" max="28" value="0" class="w-full accent-amber-400 cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- Box Background Color for Selected Layer -->
+          <div class="border-t border-slate-800 pt-2.5 space-y-2">
+            <label class="block text-[11px] font-bold text-slate-300">የተመረጠው ቦክስ የዳራ ቀለም (Box Fill)</label>
+            <div class="flex items-center gap-2">
+              <input id="pickLayerBg" type="color" value="#0f172a" class="w-8 h-7 rounded cursor-pointer bg-transparent border border-slate-600" />
+              <button id="btnApplyLayerBg" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-bold">ቀለም ስጠው</button>
+              <button id="btnClearLayerBg" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-[11px] font-semibold">አጥፋ</button>
+            </div>
+          </div>
+
+          <!-- Adjustable Speaker Image Boxes -->
+          <div class="border-t border-slate-800 pt-2.5 space-y-2">
+            <h3 class="text-[11px] font-bold uppercase text-amber-300">የምስል ቦክስ ማስተካከያ (Adjustable Image Box)</h3>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <div class="flex justify-between text-[10px]"><span>የምስል መጠን</span><span id="avSizeLabel" class="font-mono text-amber-400">108px</span></div>
+                <input id="avSizeSlider" type="range" min="64" max="148" value="108" class="w-full accent-amber-400 cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px]"><span>የቦክስ ማዕዘን (Radius)</span><span id="cardRadLabel" class="font-mono text-amber-400">16px</span></div>
+                <input id="cardRadSlider" type="range" min="0" max="40" value="16" class="w-full accent-amber-400 cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px]"><span>የቦክስ Padding</span><span id="cardPadLabel" class="font-mono text-amber-400">12px</span></div>
+                <input id="cardPadSlider" type="range" min="4" max="28" value="12" class="w-full accent-amber-400 cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px]"><span>የቦክስ መሃል ክፍተት (Gap)</span><span id="cardGapLabel" class="font-mono text-amber-400">12px</span></div>
+                <input id="cardGapSlider" type="range" min="0" max="32" value="12" class="w-full accent-amber-400 cursor-pointer" />
+              </div>
+            </div>
+          </div>
+
+          <button id="btnResetLayerPos" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200">
+            የዚህን ሌየር ቦታ ወደ መጀመሪያው መልስ
+          </button>
+        </div>
+
+        <!-- TAB 4: IMAGE, CLIPPING MASK & PS ADJUSTMENTS -->
+        <div id="tab-mask" class="tab-panel hidden space-y-3">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-bold text-slate-400">ለ፦</span>
+            <button data-target="both"  class="img-target-btn px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-400 text-slate-950">ሁለቱም</button>
+            <button data-target="left"  class="img-target-btn px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Salah Zain</button>
+            <button data-target="right" class="img-target-btn px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300">Ephrem</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-shape="shape-circle"      class="shape-btn px-2 py-1.5 rounded-lg text-[10px] font-bold bg-amber-400 text-slate-950">ክብ</button>
+            <button data-shape="shape-squircle"    class="shape-btn px-2 py-1.5 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">ካሬ</button>
+            <button data-shape="shape-hexagon"     class="shape-btn px-2 py-1.5 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">Hexagon</button>
+            <button data-shape="shape-arch"        class="shape-btn px-2 py-1.5 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">ቅስት</button>
+            <button data-shape="shape-half-top"    class="shape-btn px-2 py-1.5 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">ግማሽ ላይ</button>
+            <button data-shape="shape-half-bottom" class="shape-btn px-2 py-1.5 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">ግማሽ ታች</button>
+          </div>
+
+          <label class="flex items-center justify-between text-xs text-slate-200 cursor-pointer bg-slate-800/60 px-3 py-1.5 rounded-xl border border-slate-700">
+            <span><b>ከፊት / ከኋላ</b> Pop-Out ቆረጣ</span>
+            <input id="chkPopout" type="checkbox" class="w-4 h-4 accent-amber-400" />
+          </label>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div><div class="flex justify-between text-[10px]"><span>Zoom</span><span id="zoomLabel" class="font-mono text-amber-400">1.16x</span></div><input id="zoomSlider" type="range" min="0.8" max="2.2" step="0.02" value="1.16" class="w-full accent-amber-400" /></div>
+            <div><div class="flex justify-between text-[10px]"><span>Stroke</span><span id="strokeLabel" class="font-mono text-amber-400">3px</span></div><input id="strokeSlider" type="range" min="0" max="10" step="0.5" value="3" class="w-full accent-amber-400" /></div>
+            <div><div class="flex justify-between text-[10px]"><span>X</span><span id="panXLabel" class="font-mono text-amber-400">0%</span></div><input id="panXSlider" type="range" min="-40" max="40" value="0" class="w-full accent-amber-400" /></div>
+            <div><div class="flex justify-between text-[10px]"><span>Y</span><span id="panYLabel" class="font-mono text-amber-400">0%</span></div><input id="panYSlider" type="range" min="-40" max="40" value="0" class="w-full accent-amber-400" /></div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 border-t border-slate-800 pt-2">
+            <div><div class="flex justify-between text-[10px]"><span>ብሩህ</span><span id="brightLabel" class="font-mono text-amber-400">100%</span></div><input id="brightSlider" type="range" min="50" max="160" value="100" class="w-full accent-amber-400" /></div>
+            <div><div class="flex justify-between text-[10px]"><span>ኮንትራስት</span><span id="contrastLabel" class="font-mono text-amber-400">100%</span></div><input id="contrastSlider" type="range" min="50" max="180" value="100" class="w-full accent-amber-400" /></div>
+            <div><div class="flex justify-between text-[10px]"><span>Sat</span><span id="satLabel" class="font-mono text-amber-400">100%</span></div><input id="satSlider" type="range" min="0" max="200" value="100" class="w-full accent-amber-400" /></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="document.getElementById('uploadLeft').click()" class="px-2 py-1.5 rounded-lg text-[10px] font-bold bg-slate-800 border border-slate-700 text-slate-200">Salah ምስል ቀይር</button>
+            <button onclick="document.getElementById('uploadRight').click()" class="px-2 py-1.5 rounded-lg text-[10px] font-bold bg-slate-800 border border-slate-700 text-slate-200">Ephrem ምስል ቀይር</button>
+            <input id="uploadLeft" type="file" accept="image/*" class="hidden" />
+            <input id="uploadRight" type="file" accept="image/*" class="hidden" />
+          </div>
+        </div>
+
+        <!-- TAB 5: 360° GLOBAL SHADOW ANGLE -->
+        <div id="tab-shadow" class="tab-panel hidden space-y-3.5">
+          <div class="flex items-center gap-3 bg-slate-800/60 p-3 rounded-2xl border border-slate-700">
+            <div id="shadowDial" class="dial-wrap" title="360° አዙር">
+              <div id="dialNeedle" class="dial-needle" style="transform: rotate(135deg);"></div>
+              <div class="dial-center"></div>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-bold text-white">360° ሻዶ አቅጣጫ</span>
+                <span id="angleLabel" class="font-mono font-bold text-amber-400">135°</span>
+              </div>
+              <input id="angleSlider" type="range" min="0" max="360" value="135" class="w-full accent-amber-400 cursor-pointer" />
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h3 class="text-[10px] font-bold uppercase text-slate-300">የጽሑፍ ሻዶ (Global Text FX)</h3>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button data-tfx="none"    class="tfx-btn px-2 py-1 rounded text-[10px] font-bold bg-amber-400 text-slate-950">ምንም</button>
+              <button data-tfx="soft"    class="tfx-btn px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">ለስላሳ</button>
+              <button data-tfx="hard"    class="tfx-btn px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">ድሮፕ</button>
+              <button data-tfx="glow"    class="tfx-btn px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">Glow</button>
+              <button data-tfx="3d"      class="tfx-btn px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">3D</button>
+              <button data-tfx="outline" class="tfx-btn px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">መስመር</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><div class="flex justify-between text-[10px]"><span>ርቀት</span><span id="txtDistLabel" class="font-mono text-amber-400">6px</span></div><input id="txtDistSlider" type="range" min="0" max="24" value="6" class="w-full accent-amber-400" /></div>
+              <div><div class="flex justify-between text-[10px]"><span>ብዥታ</span><span id="txtBlurLabel" class="font-mono text-amber-400">10px</span></div><input id="txtBlurSlider" type="range" min="0" max="28" value="10" class="w-full accent-amber-400" /></div>
+            </div>
+          </div>
+
+          <div class="space-y-2 border-t border-slate-800 pt-2.5">
+            <h3 class="text-[10px] font-bold uppercase text-slate-300">የምስል ሻዶ (Image FX)</h3>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button data-ifx="default" class="ifx-btn px-2 py-1 rounded text-[10px] font-bold bg-amber-400 text-slate-950">መደበኛ</button>
+              <button data-ifx="none"    class="ifx-btn px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">ምንም</button>
+              <button data-ifx="soft"    class="ifx-btn px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">ለስላሳ</button>
+              <button data-ifx="hard"    class="ifx-btn px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">ድሮፕ</button>
+              <button data-ifx="glow"    class="ifx-btn px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">Glow</button>
+              <button data-ifx="dual"    class="ifx-btn px-2 py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">ድርብ</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><div class="flex justify-between text-[10px]"><span>ርቀት</span><span id="imgDistLabel" class="font-mono text-amber-400">10px</span></div><input id="imgDistSlider" type="range" min="0" max="36" value="10" class="w-full accent-amber-400" /></div>
+              <div><div class="flex justify-between text-[10px]"><span>ብዥታ</span><span id="imgBlurLabel" class="font-mono text-amber-400">22px</span></div><input id="imgBlurSlider" type="range" min="0" max="48" value="22" class="w-full accent-amber-400" /></div>
+            </div>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <button data-iscolor="rgba(0,0,0,0.85)" class="iscolor-btn w-5 h-5 rounded-full bg-black ring-2 ring-white"></button>
+                <button data-iscolor="#eab308" class="iscolor-btn w-5 h-5 rounded-full bg-yellow-500"></button>
+                <button data-iscolor="#10b981" class="iscolor-btn w-5 h-5 rounded-full bg-emerald-500"></button>
+                <button data-iscolor="#3b82f6" class="iscolor-btn w-5 h-5 rounded-full bg-blue-500"></button>
+                <button data-iscolor="#fe2c55" class="iscolor-btn w-5 h-5 rounded-full bg-rose-500"></button>
+              </div>
+              <label class="flex items-center gap-1 text-[10px] text-slate-200 cursor-pointer"><input id="chkInnerShadow" type="checkbox" class="w-3.5 h-3.5 accent-amber-400" /><span>Inner</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div id="toastMsg" class="hidden rounded-xl px-3 py-2 text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-center"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const poster = document.getElementById('posterCapture');
+    const toast = document.getElementById('toastMsg');
+    const stageLeft = document.getElementById('stageLeft');
+    const stageRight = document.getElementById('stageRight');
+    const avatarLeft = document.getElementById('avatarLeft');
+    const avatarRight = document.getElementById('avatarRight');
+    const imgLeft = document.getElementById('imgLeft');
+    const imgRight = document.getElementById('imgRight');
+    const imgLeftFg = document.getElementById('imgLeftFg');
+    const imgRightFg = document.getElementById('imgRightFg');
+
+    const defaultTexts = {
+      txtTopBadge: 'TIKTOK LIVE • CO-HOST',
+      txtSubtitle: 'ታላቅ የውይይት መድረክ',
+      txtTitle: 'እውነተኛ አምላክ አላህ ወይስ ስላሴ?',
+      txtName1: 'Salah Zain',
+      txtRole1: '(ሙስሊም)',
+      txtName2: 'Ephrem Balegize',
+      txtRole2: '(Protestant)',
+      txtDate: 'December 30',
+      txtTime: 'ማታ 3:00 <span class="opacity-80 font-semibold font-en-target">(9:00 PM)</span>',
+      txtPlatform: 'TikTok Live • Co-Host',
+      txtCta: 'እንዳያመልጥዎ!'
+    };
+    const defaultImgLeftSrc = imgLeft.src;
+    const defaultImgRightSrc = imgRight.src;
+
+    let dragMode = false;
+    let selectedLayer = document.getElementById('txtTitle').parentElement;
+    let customLayerCount = 0;
+
+    let state = {
+      angleDeg: 135, textFx: 'none', txtDist: 6, txtBlur: 10, textShadowColor: 'rgba(0,0,0,0.9)',
+      imgFx: 'default', imgDist: 10, imgBlur: 22, imgShadowColor: 'rgba(0,0,0,0.85)',
+      targetImg: 'both', left: { zoom: 1.16, x: 0, y: 0 }, right: { zoom: 1.18, x: 0, y: 0 },
+      bright: 100, contrast: 100, sat: 100
+    };
+
+    function showToast(msg, isError = false) {
+      toast.textContent = msg;
+      toast.className = isError
+        ? 'rounded-xl px-3 py-2 text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30 text-center'
+        : 'rounded-xl px-3 py-2 text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-center';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    function getLayerMeta(el) {
+      if (!el.dataset.tx) el.dataset.tx = '0';
+      if (!el.dataset.ty) el.dataset.ty = '0';
+      if (!el.dataset.scale) el.dataset.scale = '1';
+      if (!el.dataset.z) el.dataset.z = getComputedStyle(el).zIndex === 'auto' ? '10' : getComputedStyle(el).zIndex;
+      return {
+        tx: parseFloat(el.dataset.tx),
+        ty: parseFloat(el.dataset.ty),
+        scale: parseFloat(el.dataset.scale),
+        z: parseInt(el.dataset.z, 10)
+      };
+    }
+
+    function applyLayerTransform(el) {
+      const m = getLayerMeta(el);
+      if (el.classList.contains('custom-text-layer')) {
+        el.style.transform = `translate(calc(-50% + ${m.tx}px), calc(-50% + ${m.ty}px)) scale(${m.scale})`;
+      } else if (el.id === 'vsBadgeWrap') {
+        el.style.transform = `translate(calc(-50% + ${m.tx}px), calc(-50% + ${m.ty}px)) scale(${m.scale})`;
+      } else {
+        el.style.transform = `translate(${m.tx}px, ${m.ty}px) scale(${m.scale})`;
+      }
+      el.style.zIndex = String(m.z);
+    }
+
+    function selectLayer(el) {
+      if (!el || !poster.contains(el)) return;
+      document.querySelectorAll('.movable-layer.is-selected').forEach(x => x.classList.remove('is-selected'));
+      selectedLayer = el;
+      el.classList.add('is-selected');
+      document.getElementById('selectedLayerLabel').textContent = el.dataset.layerName || 'አካል';
+      document.getElementById('btnDeleteLayer').classList.toggle('hidden', !el.classList.contains('custom-text-layer'));
+      const m = getLayerMeta(el);
+      document.getElementById('layerXSlider').value = m.tx;
+      document.getElementById('layerXLabel').textContent = Math.round(m.tx) + 'px';
+      document.getElementById('layerYSlider').value = m.ty;
+      document.getElementById('layerYLabel').textContent = Math.round(m.ty) + 'px';
+      document.getElementById('layerScaleSlider').value = Math.round(m.scale * 100);
+      document.getElementById('layerScaleLabel').textContent = Math.round(m.scale * 100) + '%';
+    }
+
+    function handleAvatarClick(e, inputId) {
+      if (dragMode) { e.preventDefault(); e.stopPropagation(); return; }
+      document.getElementById(inputId).click();
+    }
+
+    // Bind Selection & Dragging to any movable layer
+    function bindMovableLayer(el) {
+      el.addEventListener('pointerdown', (e) => {
+        selectLayer(el);
+        if (!dragMode) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const m = getLayerMeta(el);
+        if (moveMode === 'lock') return;
+        const groupTargets = moveMode === 'group'
+          ? Array.from(poster.querySelectorAll('.movable-layer')).filter(x => !x.parentElement.closest('.movable-layer'))
+          : [el];
+        const origMap = groupTargets.map(gt => {
+          const gm = getLayerMeta(gt);
+          return { el: gt, tx: gm.tx, ty: gm.ty };
+        });
+
+        function onMove(ev) {
+          const dx = ev.clientX - startX;
+          const dy = ev.clientY - startY;
+          origMap.forEach(item => {
+            item.el.dataset.tx = String(item.tx + dx);
+            item.el.dataset.ty = String(item.ty + dy);
+            applyLayerTransform(item.el);
+          });
+          document.getElementById('layerXSlider').value = el.dataset.tx;
+          document.getElementById('layerXLabel').textContent = Math.round(Number(el.dataset.tx)) + 'px';
+          document.getElementById('layerYSlider').value = el.dataset.ty;
+          document.getElementById('layerYLabel').textContent = Math.round(Number(el.dataset.ty)) + 'px';
+        }
+        function onUp() {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+        }
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+    }
+    document.querySelectorAll('.movable-layer').forEach(bindMovableLayer);
+
+    // 3-Way Move Mode: edit / single / group / lock
+    let moveMode = 'edit';
+    const moveModeSelect = document.getElementById('moveModeSelect');
+    moveModeSelect.addEventListener('change', (e) => {
+      moveMode = e.target.value;
+      dragMode = (moveMode === 'single' || moveMode === 'group');
+      document.body.classList.toggle('drag-mode-on', dragMode);
+      if (moveMode === 'edit') showToast('የጽሑፍ ማስተካከያ ሁነታ (Edit) በርቷል።');
+      else if (moveMode === 'single') showToast('ነጠላ አንቀሳቅስ (Single): የተመረጠውን ብቻ ይጎትቱ።');
+      else if (moveMode === 'group') showToast('ሁሉም አብሮ (Group): አንዱን ሲጎትቱ ሁሉም አብሮ ይንቀሳቀሳል!');
+      else if (moveMode === 'lock') showToast('🔒 ሁሉም ሌየሮች ተቆልፈዋል (Locked)።');
+    });
+
+    // Add New Floating Overlapping Text Layer
+    document.getElementById('btnAddText').addEventListener('click', () => {
+      customLayerCount += 1;
+      const div = document.createElement('div');
+      div.className = 'movable-layer custom-text-layer font-am-target';
+      div.dataset.layerName = `አዲስ ጽሑፍ ${customLayerCount}`;
+      div.dataset.z = String(40 + customLayerCount);
+      div.contentEditable = 'true';
+      div.spellcheck = false;
+      div.style.backgroundColor = 'rgba(234, 179, 8, 0.92)';
+      div.style.color = '#0b0e14';
+      div.textContent = 'አዲስ ጽሑፍ';
+      poster.appendChild(div);
+      bindMovableLayer(div);
+      applyLayerTransform(div);
+      selectLayer(div);
+      showToast('አዲስ ጽሑፍ ተጨምሯል! ቦታውን ለመቀየር Drag ያብሩ።');
+    });
+
+    // Delete Custom Layer
+    document.getElementById('btnDeleteLayer').addEventListener('click', () => {
+      if (selectedLayer && selectedLayer.classList.contains('custom-text-layer')) {
+        selectedLayer.remove();
+        selectLayer(document.getElementById('txtTitle').parentElement);
+        showToast('ተጨማሪ ጽሑፉ ተሰርዟል።');
+      }
+    });
+
+    // Layer Z-Index (Overlap Front / Back)
+    document.getElementById('btnZUp').addEventListener('click', () => {
+      if (!selectedLayer) return;
+      const m = getLayerMeta(selectedLayer);
+      selectedLayer.dataset.z = String(m.z + 5);
+      applyLayerTransform(selectedLayer);
+      showToast(`ወደ ፊት ተቀይሯል (Layer ${selectedLayer.dataset.z})`);
+    });
+    document.getElementById('btnZDown').addEventListener('click', () => {
+      if (!selectedLayer) return;
+      const m = getLayerMeta(selectedLayer);
+      selectedLayer.dataset.z = String(Math.max(1, m.z - 5));
+      applyLayerTransform(selectedLayer);
+      showToast(`ወደ ኋላ ተቀይሯል (Layer ${selectedLayer.dataset.z})`);
+    });
+
+    // Position & Resize Sliders for Selected Layer
+    document.getElementById('layerXSlider').addEventListener('input', (e) => {
+      if (!selectedLayer) return;
+      selectedLayer.dataset.tx = e.target.value;
+      document.getElementById('layerXLabel').textContent = e.target.value + 'px';
+      applyLayerTransform(selectedLayer);
+    });
+    document.getElementById('layerYSlider').addEventListener('input', (e) => {
+      if (!selectedLayer) return;
+      selectedLayer.dataset.ty = e.target.value;
+      document.getElementById('layerYLabel').textContent = e.target.value + 'px';
+      applyLayerTransform(selectedLayer);
+    });
+    document.getElementById('layerScaleSlider').addEventListener('input', (e) => {
+      if (!selectedLayer) return;
+      const sc = Number(e.target.value) / 100;
+      selectedLayer.dataset.scale = String(sc);
+      document.getElementById('layerScaleLabel').textContent = e.target.value + '%';
+      applyLayerTransform(selectedLayer);
+    });
+    document.getElementById('layerPadSlider').addEventListener('input', (e) => {
+      if (!selectedLayer) return;
+      selectedLayer.style.padding = e.target.value + 'px';
+      document.getElementById('layerPadLabel').textContent = e.target.value + 'px';
+    });
+    document.getElementById('btnApplyLayerBg').addEventListener('click', () => {
+      if (!selectedLayer) return;
+      selectedLayer.style.backgroundColor = document.getElementById('pickLayerBg').value;
+      selectedLayer.style.borderRadius = '12px';
+      showToast('የቦክስ ቀለም ተቀብቷል!');
+    });
+    document.getElementById('btnClearLayerBg').addEventListener('click', () => {
+      if (!selectedLayer) return;
+      selectedLayer.style.backgroundColor = '';
+      showToast('የቦክስ ቀለም ተነስቷል።');
+    });
+    document.getElementById('btnResetLayerPos').addEventListener('click', () => {
+      if (!selectedLayer) return;
+      selectedLayer.dataset.tx = '0';
+      selectedLayer.dataset.ty = '0';
+      selectedLayer.dataset.scale = '1';
+      selectedLayer.style.padding = '';
+      applyLayerTransform(selectedLayer);
+      selectLayer(selectedLayer);
+      showToast('ቦታና መጠን ወደ መጀመሪያው ተመልሷል።');
+    });
+
+    // Helper: Wrap highlighted selection inside poster in a styled <span>
+    function styleSelection(styleCallback, targetElementFallback) {
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed && poster.contains(sel.anchorNode)) {
+        try {
+          const range = sel.getRangeAt(0);
+          const span = document.createElement('span');
+          span.className = 'styled-span';
+          styleCallback(span);
+          range.surroundContents(span);
+          sel.removeAllRanges();
+          return true;
+        } catch (err) {
+          // Cross-node fallback using execCommand or toast
+          showToast('እባክዎ ነጠላ ቃል/ፊደል ይምረጡ።', true);
+          return false;
+        }
+      } else if (targetElementFallback) {
+        styleCallback(targetElementFallback);
+        return true;
+      }
+      showToast('መጀመሪያ ጽሑፍ/ፊደል ይምረጡ።', true);
+      return false;
+    }
+
+    function getEditableTarget() {
+      if (!selectedLayer) return document.getElementById('txtTitle');
+      if (selectedLayer.isContentEditable) return selectedLayer;
+      const inside = selectedLayer.querySelector('[contenteditable="true"]');
+      return inside || selectedLayer;
+    }
+
+    // Per-Letter / Per-Word Controls (preserve selection with mousedown preventDefault!)
+    function bindPreservedBtn(id, fn) {
+      document.getElementById(id).addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        fn();
+      });
+    }
+    bindPreservedBtn('btnSelBold', () => {
+      styleSelection(el => { el.style.fontWeight = el.style.fontWeight === '900' ? '400' : '900'; }, getEditableTarget());
+    });
+    bindPreservedBtn('btnSelItalic', () => {
+      styleSelection(el => { el.style.fontStyle = el.style.fontStyle === 'italic' ? 'normal' : 'italic'; }, getEditableTarget());
+    });
+    bindPreservedBtn('btnSelUnderline', () => {
+      styleSelection(el => { el.style.textDecoration = el.style.textDecoration === 'underline' ? 'none' : 'underline'; }, getEditableTarget());
+    });
+    document.getElementById('selFontFamily').addEventListener('change', (e) => {
+      styleSelection(el => { el.style.fontFamily = `${e.target.value}, 'Noto Sans Ethiopic', sans-serif`; }, getEditableTarget());
+      showToast('ፎንቱ ተቀይሯል!');
+    });
+    document.getElementById('selSizeSlider').addEventListener('input', (e) => {
+      document.getElementById('selSizeLabel').textContent = e.target.value + 'px';
+    });
+    bindPreservedBtn('btnApplySelSize', () => {
+      const sz = document.getElementById('selSizeSlider').value + 'px';
+      if (styleSelection(el => { el.style.fontSize = sz; }, getEditableTarget())) {
+        showToast(`መጠን ወደ ${sz} ተቀይሯል!`);
+      }
+    });
+    bindPreservedBtn('btnApplyTextColor', () => {
+      const c = document.getElementById('pickTextColor').value;
+      if (styleSelection(el => { el.style.color = c; }, getEditableTarget())) showToast('የጽሑፍ ቀለም ተቀብቷል!');
+    });
+    bindPreservedBtn('btnApplyBoxColor', () => {
+      const c = document.getElementById('pickBoxColor').value;
+      if (styleSelection(el => { el.style.backgroundColor = c; el.style.padding = '0 5px'; el.style.borderRadius = '6px'; }, getEditableTarget())) {
+        showToast('የቦክስ ማጉያ ቀለም ተቀብቷል!');
+      }
+    });
+    bindPreservedBtn('btnLetterShadowLeft', () => {
+      const c = document.getElementById('pickLetterShadow').value;
+      if (styleSelection(el => { el.style.textShadow = `-4px 3px 6px ${c}`; }, getEditableTarget())) showToast('የግራ ሻዶ ተጨምሯል!');
+    });
+    bindPreservedBtn('btnLetterShadowRight', () => {
+      const c = document.getElementById('pickLetterShadow').value;
+      if (styleSelection(el => { el.style.textShadow = `4px 3px 6px ${c}`; }, getEditableTarget())) showToast('የቀኝ ሻዶ ተጨምሯል!');
+    });
+    bindPreservedBtn('btnLetterShadowFront', () => {
+      const c = document.getElementById('pickLetterShadow').value;
+      if (styleSelection(el => { el.style.textShadow = `0 0 10px ${c}, 0 0 18px ${c}`; }, getEditableTarget())) showToast('የፊት Glow ሻዶ ተጨምሯል!');
+    });
+    document.getElementById('btnClearSelFx').addEventListener('click', () => {
+      const target = getEditableTarget();
+      target.querySelectorAll('span.styled-span').forEach(sp => sp.replaceWith(document.createTextNode(sp.textContent)));
+      target.style.textShadow = '';
+      target.style.backgroundColor = '';
+      target.style.color = '';
+      showToast('የፊደል ኢፌክቶች ተነስተዋል።');
+    });
+
+    // Tabs
+    document.querySelectorAll('.studio-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(tab.dataset.tab).classList.remove('hidden');
+        document.querySelectorAll('.studio-tab').forEach(t => {
+          t.classList.remove('text-amber-400', 'border-amber-400', 'bg-slate-900/80');
+          t.classList.add('text-slate-400', 'border-transparent');
+        });
+        tab.classList.remove('text-slate-400', 'border-transparent');
+        tab.classList.add('text-amber-400', 'border-amber-400', 'bg-slate-900/80');
+      });
+    });
+
+    // Aspect Ratio
+    const ratioSelect = document.getElementById('ratioSelect');
+    const allRatioClasses = ['ratio-9-16','ratio-4-5','ratio-3-4','ratio-2-3','ratio-1-1','ratio-4-3','ratio-16-9','ratio-3-1'];
+    function setRatio(ratio) {
+      poster.classList.remove(...allRatioClasses);
+      poster.classList.add(ratio);
+      ratioSelect.value = ratio;
+      document.querySelectorAll('.ratio-btn').forEach(b => {
+        b.classList.toggle('bg-amber-400', b.dataset.ratio === ratio);
+        b.classList.toggle('text-slate-950', b.dataset.ratio === ratio);
+        b.classList.toggle('bg-slate-800', b.dataset.ratio !== ratio);
+        b.classList.toggle('text-slate-300', b.dataset.ratio !== ratio);
+      });
+    }
+    ratioSelect.addEventListener('change', (e) => setRatio(e.target.value));
+    document.querySelectorAll('.ratio-btn').forEach(btn => btn.addEventListener('click', () => setRatio(btn.dataset.ratio)));
+
+    // 360° Shadow Functions
+    function getOffset(dist, angleDeg) {
+      const rad = (angleDeg * Math.PI) / 180;
+      return { dx: Math.round(Math.cos(rad) * dist), dy: Math.round(Math.sin(rad) * dist) };
+    }
+    function applyTextFx() {
+      const { dx, dy } = getOffset(state.txtDist, state.angleDeg);
+      const blur = state.txtBlur;
+      const c = state.textShadowColor;
+      document.querySelectorAll('.text-fx-target, .text-fx-name').forEach(el => {
+        el.style.textShadow = 'none';
+        el.style.webkitTextStroke = '0px transparent';
+        if (state.textFx === 'soft') el.style.textShadow = `${dx}px ${dy}px ${blur}px ${c}`;
+        else if (state.textFx === 'hard') el.style.textShadow = `${dx}px ${dy}px 0px ${c}`;
+        else if (state.textFx === 'glow') el.style.textShadow = `0 0 ${Math.max(4, blur)}px ${c}, 0 0 ${Math.max(8, blur * 1.8)}px ${c}`;
+        else if (state.textFx === '3d') {
+          const rad = (state.angleDeg * Math.PI) / 180;
+          const layers = [];
+          for (let i = 1; i <= 5; i++) layers.push(`${(Math.cos(rad)*i*1.5).toFixed(1)}px ${(Math.sin(rad)*i*1.5).toFixed(1)}px 0 ${c}`);
+          el.style.textShadow = layers.join(', ');
+        } else if (state.textFx === 'outline') {
+          el.style.webkitTextStroke = `1.4px ${c}`;
+          el.style.textShadow = `${Math.round(dx/2)}px ${Math.round(dy/2)}px 4px rgba(0,0,0,0.45)`;
+        }
+      });
+    }
+    function applyImageFx() {
+      const { dx, dy } = getOffset(state.imgDist, state.angleDeg);
+      const blur = state.imgBlur;
+      const c = state.imgShadowColor;
+      [avatarLeft, avatarRight].forEach((el, idx) => {
+        if (state.imgFx === 'default') el.style.boxShadow = '';
+        else if (state.imgFx === 'none') el.style.boxShadow = 'none';
+        else if (state.imgFx === 'soft') el.style.boxShadow = `${dx}px ${dy}px ${blur}px ${c}`;
+        else if (state.imgFx === 'hard') el.style.boxShadow = `${dx}px ${dy}px 0px ${c}`;
+        else if (state.imgFx === 'glow') el.style.boxShadow = `0 0 ${Math.max(4, blur)}px ${c}, 0 0 ${Math.max(8, blur * 1.7)}px ${c}`;
+        else if (state.imgFx === 'dual') {
+          const c1 = idx === 0 ? '#25f4ee' : '#10b981';
+          const c2 = idx === 0 ? '#fe2c55' : '#3b82f6';
+          el.style.boxShadow = `${-dx}px ${-dy}px ${blur}px ${c1}, ${dx}px ${dy}px ${blur}px ${c2}`;
+        }
+      });
+    }
+
+    const dial = document.getElementById('shadowDial');
+    const needle = document.getElementById('dialNeedle');
+    function setAngle(deg) {
+      const d = ((Math.round(deg) % 360) + 360) % 360;
+      state.angleDeg = d;
+      needle.style.transform = `rotate(${d}deg)`;
+      document.getElementById('angleSlider').value = d;
+      document.getElementById('angleLabel').textContent = `${d}°`;
+      applyTextFx();
+      applyImageFx();
+    }
+    document.getElementById('angleSlider').addEventListener('input', (e) => setAngle(Number(e.target.value)));
+    let draggingDial = false;
+    function updateDial(e) {
+      const r = dial.getBoundingClientRect();
+      const pt = e.touches ? e.touches[0] : e;
+      setAngle((Math.atan2(pt.clientY - (r.top + r.height/2), pt.clientX - (r.left + r.width/2)) * 180) / Math.PI);
+    }
+    dial.addEventListener('mousedown', (e) => { draggingDial = true; updateDial(e); });
+    window.addEventListener('mousemove', (e) => { if (draggingDial) updateDial(e); });
+    window.addEventListener('mouseup', () => draggingDial = false);
+    dial.addEventListener('touchstart', (e) => { draggingDial = true; updateDial(e); }, { passive: true });
+    window.addEventListener('touchmove', (e) => { if (draggingDial) updateDial(e); }, { passive: true });
+    window.addEventListener('touchend', () => draggingDial = false);
+
+    // Mask & Adjustments
+    function applyImageTransforms() {
+      const f = `brightness(${state.bright}%) contrast(${state.contrast}%) saturate(${state.sat}%)`;
+      const tl = `translate(${state.left.x}%, ${state.left.y}%) scale(${state.left.zoom})`;
+      const tr = `translate(${state.right.x}%, ${state.right.y}%) scale(${state.right.zoom})`;
+      imgLeft.style.transform = imgLeftFg.style.transform = tl;
+      imgRight.style.transform = imgRightFg.style.transform = tr;
+      [imgLeft, imgLeftFg, imgRight, imgRightFg].forEach(i => i.style.filter = f);
+    }
+    document.querySelectorAll('.img-target-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.targetImg = btn.dataset.target;
+        document.querySelectorAll('.img-target-btn').forEach(b => {
+          b.classList.toggle('bg-amber-400', b === btn);
+          b.classList.toggle('text-slate-950', b === btn);
+          b.classList.toggle('bg-slate-800', b !== btn);
+          b.classList.toggle('text-slate-300', b !== btn);
+        });
+      });
+    });
+    const allShapes = ['shape-circle','shape-squircle','shape-hexagon','shape-arch','shape-half-top','shape-half-bottom'];
+    document.querySelectorAll('.shape-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targets = state.targetImg === 'left' ? [stageLeft] : state.targetImg === 'right' ? [stageRight] : [stageLeft, stageRight];
+        targets.forEach(st => { st.classList.remove(...allShapes); st.classList.add(btn.dataset.shape); });
+        document.querySelectorAll('.shape-btn').forEach(b => {
+          b.classList.toggle('bg-amber-400', b === btn);
+          b.classList.toggle('text-slate-950', b === btn);
+          b.classList.toggle('bg-slate-800', b !== btn);
+        });
+      });
+    });
+    document.getElementById('chkPopout').addEventListener('change', (e) => {
+      [stageLeft, stageRight].forEach(st => st.classList.toggle('popout-active', e.target.checked));
+      [imgLeftFg, imgRightFg].forEach(im => im.classList.toggle('hidden', !e.target.checked));
+    });
+    document.getElementById('zoomSlider').addEventListener('input', (e) => {
+      const v = Number(e.target.value); document.getElementById('zoomLabel').textContent = v.toFixed(2) + 'x';
+      if (state.targetImg !== 'right') state.left.zoom = v;
+      if (state.targetImg !== 'left') state.right.zoom = v;
+      applyImageTransforms();
+    });
+    document.getElementById('panXSlider').addEventListener('input', (e) => {
+      const v = Number(e.target.value); document.getElementById('panXLabel').textContent = v + '%';
+      if (state.targetImg !== 'right') state.left.x = v;
+      if (state.targetImg !== 'left') state.right.x = v;
+      applyImageTransforms();
+    });
+    document.getElementById('panYSlider').addEventListener('input', (e) => {
+      const v = Number(e.target.value); document.getElementById('panYLabel').textContent = v + '%';
+      if (state.targetImg !== 'right') state.left.y = v;
+      if (state.targetImg !== 'left') state.right.y = v;
+      applyImageTransforms();
+    });
+    document.getElementById('strokeSlider').addEventListener('input', (e) => {
+      document.getElementById('strokeLabel').textContent = e.target.value + 'px';
+      document.documentElement.style.setProperty('--stroke-width', e.target.value + 'px');
+    });
+    document.getElementById('brightSlider').addEventListener('input', (e) => { state.bright = Number(e.target.value); document.getElementById('brightLabel').textContent = state.bright + '%'; applyImageTransforms(); });
+    document.getElementById('contrastSlider').addEventListener('input', (e) => { state.contrast = Number(e.target.value); document.getElementById('contrastLabel').textContent = state.contrast + '%'; applyImageTransforms(); });
+    document.getElementById('satSlider').addEventListener('input', (e) => { state.sat = Number(e.target.value); document.getElementById('satLabel').textContent = state.sat + '%'; applyImageTransforms(); });
+
+    // Themes / Colors / Blends
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        poster.classList.remove('theme-m3-dark','theme-split','theme-light','theme-tiktok');
+        poster.classList.add(btn.dataset.theme);
+        document.querySelectorAll('.theme-btn').forEach(b => {
+          b.classList.toggle('border-amber-400', b === btn);
+          b.classList.toggle('border-slate-700', b !== btn);
+        });
+        applyImageFx();
+      });
+    });
+    document.querySelectorAll('.color-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.documentElement.style.setProperty('--accent', btn.dataset.color);
+        document.documentElement.style.setProperty('--accent-soft', btn.dataset.soft);
+        document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('ring-2','ring-white','ring-offset-2','ring-offset-slate-900'));
+        btn.classList.add('ring-2','ring-white','ring-offset-2','ring-offset-slate-900');
+      });
+    });
+    document.querySelectorAll('.blend-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('blendOverlay').style.background = btn.dataset.blend;
+        document.querySelectorAll('.blend-btn').forEach(b => {
+          b.classList.toggle('bg-amber-400', b === btn);
+          b.classList.toggle('text-slate-950', b === btn);
+          b.classList.toggle('bg-slate-800', b !== btn);
+        });
+      });
+    });
+    document.getElementById('gridOpacitySlider').addEventListener('input', (e) => {
+      document.getElementById('gridOpacityLabel').textContent = e.target.value + '%';
+      document.documentElement.style.setProperty('--grid-opacity', (Number(e.target.value)/100).toFixed(2));
+    });
+
+    // Global FX buttons
+    document.querySelectorAll('.tfx-btn').forEach(btn => btn.addEventListener('click', () => {
+      state.textFx = btn.dataset.tfx;
+      document.querySelectorAll('.tfx-btn').forEach(b => {
+        b.classList.toggle('bg-amber-400', b === btn); b.classList.toggle('text-slate-950', b === btn); b.classList.toggle('bg-slate-800', b !== btn);
+      });
+      applyTextFx();
+    }));
+    document.getElementById('txtDistSlider').addEventListener('input', (e) => { state.txtDist = Number(e.target.value); document.getElementById('txtDistLabel').textContent = state.txtDist + 'px'; applyTextFx(); });
+    document.getElementById('txtBlurSlider').addEventListener('input', (e) => { state.txtBlur = Number(e.target.value); document.getElementById('txtBlurLabel').textContent = state.txtBlur + 'px'; applyTextFx(); });
+    document.querySelectorAll('.ifx-btn').forEach(btn => btn.addEventListener('click', () => {
+      state.imgFx = btn.dataset.ifx;
+      document.querySelectorAll('.ifx-btn').forEach(b => {
+        b.classList.toggle('bg-amber-400', b === btn); b.classList.toggle('text-slate-950', b === btn); b.classList.toggle('bg-slate-800', b !== btn);
+      });
+      applyImageFx();
+    }));
+    document.getElementById('imgDistSlider').addEventListener('input', (e) => { state.imgDist = Number(e.target.value); document.getElementById('imgDistLabel').textContent = state.imgDist + 'px'; applyImageFx(); });
+    document.getElementById('imgBlurSlider').addEventListener('input', (e) => { state.imgBlur = Number(e.target.value); document.getElementById('imgBlurLabel').textContent = state.imgBlur + 'px'; applyImageFx(); });
+    document.querySelectorAll('.iscolor-btn').forEach(btn => btn.addEventListener('click', () => {
+      state.imgShadowColor = btn.dataset.iscolor;
+      document.querySelectorAll('.iscolor-btn').forEach(b => b.classList.remove('ring-2','ring-white'));
+      btn.classList.add('ring-2','ring-white');
+      applyImageFx();
+    }));
+    document.getElementById('chkInnerShadow').addEventListener('change', (e) => {
+      document.querySelectorAll('.avatar-vignette').forEach(v => {
+        v.classList.toggle('hidden', !e.target.checked);
+        v.style.boxShadow = e.target.checked ? 'inset 0 0 28px rgba(0,0,0,0.85)' : '';
+      });
+    });
+
+    // Toggles & Uploads
+    document.getElementById('chkVs').addEventListener('change', (e) => document.getElementById('vsBadgeWrap').style.display = e.target.checked ? 'block' : 'none');
+    document.getElementById('chkLiveDot').addEventListener('change', (e) => document.getElementById('liveDot').style.display = e.target.checked ? 'inline-block' : 'none');
+    document.getElementById('chkSubtitle').addEventListener('change', (e) => document.getElementById('txtSubtitle').style.display = e.target.checked ? 'block' : 'none');
+
+    function bindUpload(id, bg, fg) {
+      document.getElementById(id).addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = (ev) => { bg.src = fg.src = ev.target.result; showToast('ምስሉ ተቀይሯል!'); };
+        r.readAsDataURL(file);
+      });
+    }
+    bindUpload('uploadLeft', imgLeft, imgLeftFg);
+    bindUpload('uploadRight', imgRight, imgRightFg);
+
+    // Reset
+    document.getElementById('btnReset').addEventListener('click', () => {
+      poster.querySelectorAll('.custom-text-layer').forEach(el => el.remove());
+      Object.entries(defaultTexts).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.innerHTML = val; });
+      poster.querySelectorAll('.movable-layer').forEach(el => {
+        el.dataset.tx = '0'; el.dataset.ty = '0'; el.dataset.scale = '1'; el.style.padding = ''; el.style.backgroundColor = '';
+        applyLayerTransform(el);
+      });
+      imgLeft.src = imgLeftFg.src = defaultImgLeftSrc;
+      imgRight.src = imgRightFg.src = defaultImgRightSrc;
+      setRatio('ratio-9-16'); setAngle(135);
+      state.left = { zoom: 1.16, x: 0, y: 0 }; state.right = { zoom: 1.18, x: 0, y: 0 };
+      state.bright = state.contrast = state.sat = 100;
+      applyImageTransforms();
+      showToast('ሁሉም ወደ ቀድሞው ተመልሷል።');
+    });
+
+    // Export PNG — Pixel-Perfect Engine (html-to-image primary + fixed html2canvas fallback)
+    document.getElementById('btnDownload').addEventListener('click', async () => {
+      const btn = document.getElementById('btnDownload');
+      const prevSel = document.querySelector('.movable-layer.is-selected');
+      if (prevSel) prevSel.classList.remove('is-selected');
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'በማዘጋጀት ላይ...';
+
+      // Wait briefly so selection ring clears & fonts are 100% loaded
+      if (document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch (_) {}
+      }
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+      let dataUrl = null;
+      const rect = poster.getBoundingClientRect();
+
+      // Primary: html-to-image uses the browser's OWN rendering engine (zero shifted text!)
+      if (window.htmlToImage && typeof window.htmlToImage.toPng === 'function') {
+        try {
+          dataUrl = await window.htmlToImage.toPng(poster, {
+            pixelRatio: 3,
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+            cacheBust: false,
+            skipAutoScale: true,
+            style: {
+              margin: '0',
+              boxShadow: 'none',
+              transform: 'none'
+            },
+            filter: (node) => {
+              if (!node || !node.classList) return true;
+              return !node.classList.contains('export-ignore');
+            }
+          });
+        } catch (err) {
+          console.warn('html-to-image fallback triggered:', err);
+          dataUrl = null;
+        }
+      }
+
+      // Fallback: html2canvas WITHOUT the whiteSpace:pre-wrap bug
+      if (!dataUrl && typeof html2canvas !== 'undefined') {
+        try {
+          const canvas = await html2canvas(poster, {
+            scale: 3,
+            useCORS: true,
+            backgroundColor: null,
+            logging: false,
+            scrollX: 0,
+            scrollY: 0,
+            x: 0,
+            y: 0,
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+            onclone: (doc) => {
+              const p = doc.getElementById('posterCapture');
+              if (!p) return;
+              p.style.margin = '0';
+              p.style.boxShadow = 'none';
+              p.querySelectorAll('.is-selected').forEach(el => el.classList.remove('is-selected'));
+              p.querySelectorAll('.movable-layer').forEach(el => { el.style.outline = 'none'; });
+            }
+          });
+          dataUrl = canvas.toDataURL('image/png');
+        } catch (err) {
+          dataUrl = null;
+        }
+      }
+
+      if (dataUrl) {
+        const link = document.createElement('a');
+        link.download = 'pro-debate-banner.png';
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        showToast('✓ ፖስተሩ በትክክል እንደሚታየው HD PNG ሆኖ ወርዷል!');
+      } else {
+        showToast('ማውረድ አልተቻለም። እባክዎ የኢንተርኔት ግንኙነትዎን አረጋግጠው ድጋሚ ይሞክሩ።', true);
+      }
+
+      if (prevSel) prevSel.classList.add('is-selected');
+      btn.disabled = false;
+      btn.textContent = oldText;
+    });
+
+    // Init selected layer
+    selectLayer(document.getElementById('txtTitle').parentElement);
+
+    // =========================================================================
+    // TITLE OVERLAP / INTERSECT DUAL-LAYER ENGINE
+    // =========================================================================
+    const titleEchoBack = document.getElementById('titleEchoBack');
+    const txtTitleEl = document.getElementById('txtTitle');
+    let overlapState = {
+      enabled: false,
+      x: 6,
+      y: 6,
+      opacity: 0.55,
+      color: '#eab308',
+      mode: 'solid',
+      swapped: false
+    };
+
+    function applyTitleOverlap() {
+      titleEchoBack.textContent = txtTitleEl.innerText || '';
+      titleEchoBack.classList.toggle('hidden', !overlapState.enabled);
+      if (!overlapState.enabled) {
+        txtTitleEl.style.zIndex = '2';
+        return;
+      }
+      titleEchoBack.style.transform = `translate(${overlapState.x}px, ${overlapState.y}px)`;
+      titleEchoBack.style.opacity = String(overlapState.opacity);
+      titleEchoBack.style.webkitTextStroke = '0px transparent';
+      titleEchoBack.style.textShadow = 'none';
+
+      if (overlapState.mode === 'solid') {
+        titleEchoBack.style.color = overlapState.color;
+      } else if (overlapState.mode === 'outline') {
+        titleEchoBack.style.color = 'transparent';
+        titleEchoBack.style.webkitTextStroke = `1.5px ${overlapState.color}`;
+      } else if (overlapState.mode === 'glow') {
+        titleEchoBack.style.color = overlapState.color;
+        titleEchoBack.style.textShadow = `0 0 12px ${overlapState.color}, 0 0 22px ${overlapState.color}`;
+      }
+
+      if (overlapState.swapped) {
+        titleEchoBack.style.zIndex = '3';
+        txtTitleEl.style.zIndex = '1';
+      } else {
+        titleEchoBack.style.zIndex = '1';
+        txtTitleEl.style.zIndex = '3';
+      }
+    }
+
+    txtTitleEl.addEventListener('input', () => {
+      titleEchoBack.textContent = txtTitleEl.innerText || '';
+      scheduleSaveAndSnapshot();
+    });
+    document.getElementById('chkTitleOverlap').addEventListener('change', (e) => {
+      overlapState.enabled = e.target.checked;
+      applyTitleOverlap();
+      scheduleSaveAndSnapshot();
+    });
+    document.getElementById('btnSwapOverlap').addEventListener('click', () => {
+      overlapState.swapped = !overlapState.swapped;
+      applyTitleOverlap();
+      showToast(overlapState.swapped ? 'የኋላው ርዕስ ወደ ፊት መጥቷል!' : 'ዋናው ርዕስ ወደ ፊት ተመልሷል።');
+      scheduleSaveAndSnapshot();
+    });
+    document.getElementById('ovXSlider').addEventListener('input', (e) => {
+      overlapState.x = Number(e.target.value);
+      document.getElementById('ovXLabel').textContent = overlapState.x + 'px';
+      applyTitleOverlap();
+      scheduleSaveAndSnapshot();
+    });
+    document.getElementById('ovYSlider').addEventListener('input', (e) => {
+      overlapState.y = Number(e.target.value);
+      document.getElementById('ovYLabel').textContent = overlapState.y + 'px';
+      applyTitleOverlap();
+      scheduleSaveAndSnapshot();
+    });
+    document.getElementById('ovOpSlider').addEventListener('input', (e) => {
+      overlapState.opacity = Number(e.target.value) / 100;
+      document.getElementById('ovOpLabel').textContent = e.target.value + '%';
+      applyTitleOverlap();
+      scheduleSaveAndSnapshot();
+    });
+    document.getElementById('pickOverlapColor').addEventListener('input', (e) => {
+      overlapState.color = e.target.value;
+      if (!overlapState.enabled) {
+        overlapState.enabled = true;
+        document.getElementById('chkTitleOverlap').checked = true;
+      }
+      applyTitleOverlap();
+      scheduleSaveAndSnapshot();
+    });
+    document.querySelectorAll('.ovmode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        overlapState.mode = btn.dataset.ovmode;
+        if (!overlapState.enabled) {
+          overlapState.enabled = true;
+          document.getElementById('chkTitleOverlap').checked = true;
+        }
+        document.querySelectorAll('.ovmode-btn').forEach(b => {
+          b.classList.toggle('bg-amber-400', b === btn);
+          b.classList.toggle('text-slate-950', b === btn);
+          b.classList.toggle('bg-slate-800', b !== btn);
+          b.classList.toggle('text-slate-200', b !== btn);
+        });
+        applyTitleOverlap();
+        scheduleSaveAndSnapshot();
+      });
+    });
+
+    // =========================================================================
+    // AUTO-SAVE (localStorage), UNDO / REDO HISTORY & JSON PROJECT BACKUP
+    // =========================================================================
+    const STORAGE_KEY = 'pro_debate_banner_studio_v1';
+    const saveStatus = document.getElementById('saveStatus');
+    const btnUndo = document.getElementById('btnUndo');
+    const btnRedo = document.getElementById('btnRedo');
+
+    let historyStack = [];
+    let historyIndex = -1;
+    let isRestoring = false;
+    let saveTimer = null;
+
+    function captureSnapshot() {
+      const layersMeta = {};
+      poster.querySelectorAll('.movable-layer[id], .movable-layer[data-layer-name]').forEach((el, idx) => {
+        const key = el.id || el.dataset.layerName || ('layer_' + idx);
+        layersMeta[key] = {
+          tx: el.dataset.tx || '0',
+          ty: el.dataset.ty || '0',
+          scale: el.dataset.scale || '1',
+          z: el.dataset.z || '',
+          pad: el.style.padding || '',
+          bg: el.style.backgroundColor || '',
+          color: el.style.color || ''
+        };
+      });
+
+      const customLayers = [];
+      poster.querySelectorAll('.custom-text-layer').forEach(el => {
+        customLayers.push({
+          name: el.dataset.layerName || 'አዲስ ጽሑፍ',
+          html: el.innerHTML,
+          tx: el.dataset.tx || '0',
+          ty: el.dataset.ty || '0',
+          scale: el.dataset.scale || '1',
+          z: el.dataset.z || '40',
+          bg: el.style.backgroundColor || '',
+          color: el.style.color || '',
+          pad: el.style.padding || ''
+        });
+      });
+
+      const texts = {};
+      Object.keys(defaultTexts).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) texts[id] = el.innerHTML;
+      });
+
+      const theme = ['theme-m3-dark','theme-split','theme-light','theme-tiktok'].find(c => poster.classList.contains(c)) || 'theme-m3-dark';
+      const ratio = allRatioClasses.find(c => poster.classList.contains(c)) || 'ratio-9-16';
+
+      return JSON.stringify({
+        texts,
+        layersMeta,
+        customLayers,
+        theme,
+        ratio,
+        accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+        titleSize: getComputedStyle(document.documentElement).getPropertyValue('--title-size').trim(),
+        state,
+        overlapState,
+        popout: document.getElementById('chkPopout').checked
+      });
+    }
+
+    function applySnapshot(snapStr) {
+      if (!snapStr) return;
+      isRestoring = true;
+      try {
+        const data = JSON.parse(snapStr);
+        if (data.texts) {
+          Object.entries(data.texts).forEach(([id, html]) => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = html;
+          });
+        }
+        if (data.theme) {
+          poster.classList.remove('theme-m3-dark','theme-split','theme-light','theme-tiktok');
+          poster.classList.add(data.theme);
+          document.querySelectorAll('.theme-btn').forEach(b => {
+            b.classList.toggle('border-amber-400', b.dataset.theme === data.theme);
+            b.classList.toggle('border-slate-700', b.dataset.theme !== data.theme);
+          });
+        }
+        if (data.ratio) setRatio(data.ratio);
+        if (data.accent) document.documentElement.style.setProperty('--accent', data.accent);
+        if (data.titleSize) document.documentElement.style.setProperty('--title-size', data.titleSize);
+
+        // Rebuild custom layers
+        poster.querySelectorAll('.custom-text-layer').forEach(el => el.remove());
+        if (Array.isArray(data.customLayers)) {
+          data.customLayers.forEach(cl => {
+            const div = document.createElement('div');
+            div.className = 'movable-layer custom-text-layer font-am-target';
+            div.dataset.layerName = cl.name;
+            div.dataset.tx = cl.tx;
+            div.dataset.ty = cl.ty;
+            div.dataset.scale = cl.scale;
+            div.dataset.z = cl.z;
+            div.contentEditable = 'true';
+            div.spellcheck = false;
+            div.innerHTML = cl.html;
+            div.style.backgroundColor = cl.bg;
+            div.style.color = cl.color;
+            div.style.padding = cl.pad;
+            poster.appendChild(div);
+            bindMovableLayer(div);
+            applyLayerTransform(div);
+          });
+        }
+
+        if (data.layersMeta) {
+          poster.querySelectorAll('.movable-layer[id], .movable-layer[data-layer-name]').forEach((el, idx) => {
+            if (el.classList.contains('custom-text-layer')) return;
+            const key = el.id || el.dataset.layerName || ('layer_' + idx);
+            const m = data.layersMeta[key];
+            if (!m) return;
+            el.dataset.tx = m.tx;
+            el.dataset.ty = m.ty;
+            el.dataset.scale = m.scale;
+            if (m.z) el.dataset.z = m.z;
+            el.style.padding = m.pad;
+            el.style.backgroundColor = m.bg;
+            if (m.color) el.style.color = m.color;
+            applyLayerTransform(el);
+          });
+        }
+
+        if (data.state) {
+          state = Object.assign(state, data.state);
+          setAngle(state.angleDeg);
+          applyImageTransforms();
+        }
+        if (data.overlapState) {
+          overlapState = Object.assign(overlapState, data.overlapState);
+          document.getElementById('chkTitleOverlap').checked = overlapState.enabled;
+          document.getElementById('ovXSlider').value = overlapState.x;
+          document.getElementById('ovXLabel').textContent = overlapState.x + 'px';
+          document.getElementById('ovYSlider').value = overlapState.y;
+          document.getElementById('ovYLabel').textContent = overlapState.y + 'px';
+          document.getElementById('ovOpSlider').value = Math.round(overlapState.opacity * 100);
+          document.getElementById('ovOpLabel').textContent = Math.round(overlapState.opacity * 100) + '%';
+          document.getElementById('pickOverlapColor').value = overlapState.color;
+          applyTitleOverlap();
+        }
+        if (typeof data.popout === 'boolean') {
+          document.getElementById('chkPopout').checked = data.popout;
+          [stageLeft, stageRight].forEach(st => st.classList.toggle('popout-active', data.popout));
+          [imgLeftFg, imgRightFg].forEach(im => im.classList.toggle('hidden', !data.popout));
+        }
+      } catch (err) {
+        // ignore corrupted snapshot
+      } finally {
+        isRestoring = false;
+      }
+    }
+
+    function updateUndoRedoButtons() {
+      btnUndo.disabled = historyIndex <= 0;
+      btnRedo.disabled = historyIndex >= historyStack.length - 1;
+    }
+
+    function saveToStorage(snap) {
+      try {
+        localStorage.setItem(STORAGE_KEY, snap);
+        const t = new Date();
+        const hh = String(t.getHours()).padStart(2, '0');
+        const mm = String(t.getMinutes()).padStart(2, '0');
+        saveStatus.textContent = `✓ ተቀምጧል ${hh}:${mm}`;
+      } catch (err) {
+        saveStatus.textContent = '✓ ዝግጁ';
+      }
+    }
+
+    function scheduleSaveAndSnapshot() {
+      if (isRestoring) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        const snap = captureSnapshot();
+        saveToStorage(snap);
+        if (historyStack[historyIndex] !== snap) {
+          historyStack = historyStack.slice(0, historyIndex + 1);
+          historyStack.push(snap);
+          if (historyStack.length > 40) historyStack.shift();
+          historyIndex = historyStack.length - 1;
+          updateUndoRedoButtons();
+        }
+      }, 280);
+    }
+
+    btnUndo.addEventListener('click', () => {
+      if (historyIndex > 0) {
+        historyIndex -= 1;
+        applySnapshot(historyStack[historyIndex]);
+        saveToStorage(historyStack[historyIndex]);
+        updateUndoRedoButtons();
+        showToast('↩ ወደ ቀድሞው እርምጃ ተመልሷል።');
+      }
+    });
+    btnRedo.addEventListener('click', () => {
+      if (historyIndex < historyStack.length - 1) {
+        historyIndex += 1;
+        applySnapshot(historyStack[historyIndex]);
+        saveToStorage(historyStack[historyIndex]);
+        updateUndoRedoButtons();
+        showToast('↪ ወደ ፊት ተመልሷል።');
+      }
+    });
+
+    // Keyboard shortcuts: Ctrl+Z / Ctrl+Y
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        if (document.activeElement && document.activeElement.isContentEditable) return;
+        e.preventDefault();
+        if (e.shiftKey) btnRedo.click();
+        else btnUndo.click();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        if (document.activeElement && document.activeElement.isContentEditable) return;
+        e.preventDefault();
+        btnRedo.click();
+      }
+    });
+
+    // Save/Load Project JSON Backup
+    document.getElementById('btnExportProj').addEventListener('click', () => {
+      const snap = captureSnapshot();
+      const blob = new Blob([snap], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'debate-poster-project.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('ፕሮጀክቱ JSON ሆኖ ተቀምጧል!');
+    });
+    document.getElementById('btnImportProj').addEventListener('click', () => {
+      document.getElementById('inputImportProj').click();
+    });
+    document.getElementById('inputImportProj').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        applySnapshot(ev.target.result);
+        scheduleSaveAndSnapshot();
+        showToast('የቀድሞ ፕሮጀክት ተከፍቷል!');
+      };
+      r.readAsText(file);
+    });
+
+    // Automatically track poster edits & panel interactions for Auto-Save + Undo/Redo
+    poster.addEventListener('input', scheduleSaveAndSnapshot);
+    document.querySelector('aside').addEventListener('change', scheduleSaveAndSnapshot);
+    document.querySelector('aside').addEventListener('click', (e) => {
+      if (e.target.closest('button')) scheduleSaveAndSnapshot();
+    });
+    document.getElementById('btnAddText').addEventListener('click', scheduleSaveAndSnapshot);
+    document.getElementById('btnDeleteLayer').addEventListener('click', scheduleSaveAndSnapshot);
+    document.getElementById('btnZUp').addEventListener('click', scheduleSaveAndSnapshot);
+    document.getElementById('btnZDown').addEventListener('click', scheduleSaveAndSnapshot);
+
+
+    // =========================================================================
+    // TEXT ALIGNMENT, RICH BACKGROUNDS & ADJUSTABLE SPEAKER IMAGE BOXES
+    // =========================================================================
+    document.querySelectorAll('.align-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const align = btn.dataset.align;
+        const target = getEditableTarget();
+        if (target) target.style.textAlign = align;
+        if (selectedLayer) selectedLayer.style.textAlign = align;
+        document.querySelectorAll('.align-btn').forEach(b => {
+          b.classList.toggle('bg-amber-400', b === btn);
+          b.classList.toggle('text-slate-950', b === btn);
+          b.classList.toggle('bg-slate-800', b !== btn);
+          b.classList.toggle('text-slate-200', b !== btn);
+        });
+        showToast('የጽሑፍ አሰላለፍ ተቀይሯል!');
+      });
+    });
+
+    // Background Presets
+    document.querySelectorAll('.bg-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const bg = btn.dataset.bg;
+        document.querySelectorAll('.bg-preset-btn').forEach(b => b.classList.remove('ring-2', 'ring-amber-400'));
+        btn.classList.add('ring-2', 'ring-amber-400');
+        poster.style.background = (bg === 'default') ? '' : bg;
+      });
+    });
+
+    document.getElementById('btnApplyCustomBg').addEventListener('click', () => {
+      const c1 = document.getElementById('pickBg1').value;
+      const c2 = document.getElementById('pickBg2').value;
+      poster.style.background = `linear-gradient(155deg, ${c1} 0%, ${c2} 100%)`;
+      showToast('Custom የዳራ ቀለም ተቀብቷል!');
+    });
+
+    const posterBgImg = document.getElementById('posterBgImg');
+    const btnClearBgImg = document.getElementById('btnClearBgImg');
+    document.getElementById('btnUploadBgImg').addEventListener('click', () => document.getElementById('inputBgImg').click());
+    document.getElementById('inputBgImg').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        posterBgImg.src = ev.target.result;
+        posterBgImg.style.opacity = '0.45';
+        btnClearBgImg.classList.remove('hidden');
+        showToast('የዳራ ምስል ተጨምሯል!');
+      };
+      r.readAsDataURL(file);
+    });
+    btnClearBgImg.addEventListener('click', () => {
+      posterBgImg.src = '';
+      posterBgImg.style.opacity = '0';
+      btnClearBgImg.classList.add('hidden');
+      showToast('የዳራ ምስሉ ተነስቷል።');
+    });
+
+    // Adjustable Speaker Image Boxes
+    document.getElementById('avSizeSlider').addEventListener('input', (e) => {
+      document.documentElement.style.setProperty('--avatar-size', e.target.value + 'px');
+      document.getElementById('avSizeLabel').textContent = e.target.value + 'px';
+    });
+    document.getElementById('cardRadSlider').addEventListener('input', (e) => {
+      document.documentElement.style.setProperty('--card-radius', e.target.value + 'px');
+      document.getElementById('cardRadLabel').textContent = e.target.value + 'px';
+    });
+    document.getElementById('cardPadSlider').addEventListener('input', (e) => {
+      document.documentElement.style.setProperty('--card-pad', e.target.value + 'px');
+      document.getElementById('cardPadLabel').textContent = e.target.value + 'px';
+    });
+    document.getElementById('cardGapSlider').addEventListener('input', (e) => {
+      document.getElementById('speakersGrid').style.gap = e.target.value + 'px';
+      document.getElementById('cardGapLabel').textContent = e.target.value + 'px';
+    });
+
+    // Restore from localStorage on startup
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        applySnapshot(saved);
+        historyStack = [saved];
+        historyIndex = 0;
+        saveStatus.textContent = '✓ ተመልሷል';
+        showToast('ያቆሙበት ስራ በራስ-ሰር ተመልሷል!');
+      } else {
+        const initSnap = captureSnapshot();
+        historyStack = [initSnap];
+        historyIndex = 0;
+      }
+      updateUndoRedoButtons();
+    } catch (err) {
+      historyStack = [captureSnapshot()];
+      historyIndex = 0;
+      updateUndoRedoButtons();
+    }
+
+  </script>
+</body>
+</html>
